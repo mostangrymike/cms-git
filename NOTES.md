@@ -17047,3 +17047,7 @@ defect records, slowest command 44.8s (`GIT LOG -n 16`), none over 120s. B was
 restored from its `M310BK` backups by the gate. Issue #215 keeps the
 deep-history/fsck gap and receives a comment describing the boundary fix; the
 symptom is no longer a failure.
+
+GitHub Actions run `46157376774` for commit `ae8c871` passed. Issue #215 was
+commented with the boundary fix and target evidence; it remains open for full
+history/`--unshallow` and the fsck-equivalent sweep.

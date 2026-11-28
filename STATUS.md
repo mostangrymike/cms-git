@@ -11,7 +11,7 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
 | Latest milestone | **M310** — `GIT LOG` stops at the shallow history boundary |
 | Latest commit | M310 shallow-boundary LOG, host guard, target proof, and archive refresh; see `git log -1 --oneline` for the exact commit |
 | Build | no package build; host checks only |
-| Host CI | full local M309 selector/focused gate and GitHub Actions runs `46085843196`, `46092112758`, `46104578650` pass |
+| Host CI | full local gate (154 commands) and GitHub Actions runs `46092112758`, `46104578650`, `46157376774` pass |
 | CMS target | 12 runtime EXECs deployed to G and hash-verified; `GITVREF` M310 deployed (`14703B6763755DE79783DC3CA5D866F54A58247E`); M307–M310 target-tested; 33-command e2e gate passes 33/33; B restored to its pre-test refs/map/workfiles; backups `M306BK`, `M309BK`, `M310BK` retained |
 
 ## What is proven
