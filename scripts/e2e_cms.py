@@ -181,10 +181,9 @@ def main() -> int:
             ("rev-parse", "GIT REV-PARSE HEAD", None),
             ("name-only diff", "GIT DIFF --name-only", None),
             ("content diff", "GIT DIFF", None),
-            ("bounded log", "GIT LOG -n 16", None),
+            ("bounded log", "GIT LOG -n 16", "LOG NODES"),
         ):
-            known = 215 if name == "bounded log" else None
-            runner.run(name, cmd, contains=needle, known_issue=known)
+            runner.run(name, cmd, contains=needle)
 
         # Disposable write suite on B.
         payload = Path("/tmp/cmsftp2/e2e-second.txt")

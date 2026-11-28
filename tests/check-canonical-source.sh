@@ -1242,7 +1242,24 @@ if "od_seen>1 | verify(od_fm,'ABCDEFGHIJKLMNOPQRSTUVWXYZ')" not in src:
 if ("  call objectdisk\n  if result='ERROR' then exit 8\n"
     "  if result='NATIVE' then objectfm='G'") not in src:
     raise SystemExit('M260 RESOLVE ignores the configured object disk')
-print('M260 LOG LOOSE FALLBACK SOURCE GUARDS PASS 15')
+shallow = section('trylooselog:\n', '/* Loose-store GIT SHOW fallback')
+for token in ("ll_shallow=''", "if ll_hop=0 then do",
+              "ll_shallow=ll_oid.ll_count",
+              "say 'LOG SHALLOW BOUNDARY' ll_shallow",
+              "if result='PACKED' then do"):
+    if token not in shallow:
+        raise SystemExit(f'M260 shallow boundary guard missing {token!r}')
+if ("if result='MISSING' then do\n"
+    "    say 'LOG COMMIT NOT FOUND'") in shallow:
+    raise SystemExit('M260 fails the whole log at the shallow boundary')
+readobj = section('readllobj:\n', '/* Extract tree, first parent')
+for token in ("'STATE GITPACKS REPO' ll_ofm",
+              "'PIPE CMS EXEC GIT --FM' ll_ofm 'VERIFY-OBJECT' ll_id",
+              "then return 'PACKED'", "return 'MISSING'",
+              "ll_looserc=rc", "ll_proberc=rc"):
+    if token not in readobj:
+        raise SystemExit(f'M260 packed-ancestor guard missing {token!r}')
+print('M260 LOG LOOSE FALLBACK SOURCE GUARDS PASS 16')
 
 parse = section('parsecommit:\n', '/* Emit the COMMIT metadata')
 emit = section('emitllcommit:\n', '/* Verify one tree and its complete')

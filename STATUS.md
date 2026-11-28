@@ -1,18 +1,18 @@
 # Status
 
 **Canonical current-state file for `cms-git`.** If any other document
-disagrees with this page, this page wins. Last updated 2026-11-27.
+disagrees with this page, this page wins. Last updated 2026-11-28.
 
 ## Right now
 
 | Field | Value |
 |---|---|
 | Branch | `main` |
-| Latest milestone | **M309** — bounded record-level `GIT DIFF` content output |
-| Latest commit | M309 content diff, host guard, and archive refresh; see `git log -1 --oneline` for the exact commit |
+| Latest milestone | **M310** — `GIT LOG` stops at the shallow history boundary |
+| Latest commit | M310 shallow-boundary LOG, host guard, target proof, and archive refresh; see `git log -1 --oneline` for the exact commit |
 | Build | no package build; host checks only |
 | Host CI | full local M309 selector/focused gate and GitHub Actions runs `46085843196`, `46092112758`, `46104578650` pass |
-| CMS target | 12 current runtime EXECs deployed to G and hash-verified; M307/M308/M309 target-tested on disposable `0601 B`; B restored to its pre-test refs/map/workfiles; legacy G repository data unchanged; backups `M306BK` and `M309BK` retained |
+| CMS target | 12 runtime EXECs deployed to G and hash-verified; `GITVREF` M310 deployed (`14703B6763755DE79783DC3CA5D866F54A58247E`); M307–M310 target-tested; 33-command e2e gate passes 33/33; B restored to its pre-test refs/map/workfiles; backups `M306BK`, `M309BK`, `M310BK` retained |
 
 ## What is proven
 
@@ -62,6 +62,16 @@ disagrees with this page, this page wins. Last updated 2026-11-27.
   mode merge `9F700C5C54E9AF5C99F40AAB1C2BDA4B3A2A2B71` and structural merge
   `CD2B4DB6AF4022F6193D28D98D7A62406D605B17`; both merge trees and the final
   restored state were verified.
+- M310 makes `GIT LOG` stop cleanly at the depth-1 shallow boundary. When
+  the next first-parent commit is absent from both the loose store and
+  every registered M299 pack, the verified commits are emitted, followed by
+  `LOG SHALLOW BOUNDARY <oid>`, with RC 0 instead of `LOG COMMIT NOT FOUND`.
+  A missing start commit, a malformed object, or a packed-only ancestor
+  still fails closed. CMS target: `GIT LOG -n 16` on G returned 15 nodes and
+  boundary `0E5E3F27C6DC187EBBB7E3B254B4714D762ABE41` (the absent parent is
+  `C30F39A6D18F73728807829110FE963CE2BA3978`); `-n 15` emitted no boundary
+  line; B's two-commit root history emitted none. `GIT SHOW HEAD` was
+  unchanged.
 - M309 extends `GIT DIFF` with bounded record-level content output. Without
   `--name-only`, each changed path reports its old/new blob OIDs and LCS-aligned
   `-`/`+` records; `--cached`/`--staged` diffs index against HEAD, while the
@@ -99,21 +109,30 @@ disagrees with this page, this page wins. Last updated 2026-11-27.
   `6E354455B83425BBB2DD47DC064EDB331CB8414B` to
   `1389184747E98D28616EBC0516D86BA677898A9A`; the new workfile landed on B,
   status stayed clean, and legacy G repository hashes were unchanged.
-- CMS runtime source deployed on `GIT600 G` on 2026-11-16. The active
-  `GIT.EXEC` blob is `96B343E3A881CDC1B4CA94E59056213E74DB35B8`; all 20 promoted
-  runtime EXECs matched the then-current main/archive Git blob hashes.
-  M301–M306 are not included in that deployment. The existing `GIT LEVEL M176`
+- CMS runtime source deployed on `GIT600 G` on 2026-11-27; all 12 runtime
+  EXECs were promoted from verified A staging files and hash-matched current
+  `main`. M310 replaced `GITVREF.EXEC` on 2026-11-28 with blob
+  `14703B6763755DE79783DC3CA5D866F54A58247E`. The existing `GIT LEVEL M176`
   output is a native-generation marker, not the whole-client source revision.
-- Item-1 read-only user-command stress: 15/16 passed on the updated G runtime.
-  `GIT LOG -n 16` stopped at missing object `C30F39A6` (tracked in issue #215).
-  No command exceeded 120 seconds; slowest CMS-reported timing was about 23.4s.
+- Item-1 read-only user-command stress: 15/16 passed on the 2026-11-16 runtime.
+  `GIT LOG -n 16` stopped at missing object `C30F39A6`; M310 fixes that
+  boundary behavior (issue #215 retains the deep-history gap). No command
+  exceeded 120 seconds; slowest CMS-reported timing was about 23.4s.
 
-- A 33-command CMS end-to-end gate (`scripts/e2e_cms.py`) passed on 2026-11-28: read-only G suite plus disposable-B write suite, slowest 24.68s, no command over 120 seconds. `GIT LOG -n 16` still stops at missing object `C30F39A6`; evidence was added to issue #215.
+- A 33-command CMS end-to-end gate (`scripts/e2e_cms.py`) passed 33/33 on
+  2026-11-28 after M310: read-only G suite plus disposable-B write suite,
+  slowest command 44.8s (`GIT LOG -n 16`), none over 120 seconds, zero defect
+  records.
 
 ## What is not proven
 
 - Host/CI success is **not** CMS target proof. Do not describe a milestone as
   target-proven unless a real CMS run is recorded.
+- M310 is narrow: the shallow boundary is inferred from the first absent
+  parent, because the client does not persist a Git shallow file. A
+  corrupted or pruned ancestor therefore ends the log the same way a real
+  depth-1 boundary does; only the start commit and packed-only ancestors
+  fail closed. Full history and `--unshallow` remain issue #215.
 - M309 is narrow: CMS text records only, bounded by the existing M303 ceilings
   (2,048 records and 65,536 LCS cells per side). It emits ordered line markers
   rather than Git-style unified hunk headers or context lines, and ignores

@@ -5,6 +5,13 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Add M310: `GIT LOG` stops at the depth-1 shallow boundary instead of
+  failing. When the next first-parent commit is absent from the loose
+  store and every registered pack, the verified commits are printed with
+  `LOG SHALLOW BOUNDARY <oid>` and RC 0; a missing start commit or a
+  packed-only ancestor still fails closed. CMS-proven on G (`-n 16` now
+  returns 15 nodes and RC 0) and B. The 33-command e2e gate now passes
+  33/33 with zero defects; slowest command 44.8s.
 - Add a manual 33-command CMS end-to-end gate (`scripts/e2e_cms.py`) that times every guest command, treats over-120-second runs as defects, and files or updates GitHub issues. First run: no command over 120s, slowest 24.68s; only the known missing-object LOG failure remains (issue #215). Three earlier target defects were documented as issues #253–#255 and closed as resolved.
 - CMS target sync and M307–M309 qualification: all 12 current runtime EXECs
   were deployed to G and hash-verified. Target testing on disposable `0601 B`

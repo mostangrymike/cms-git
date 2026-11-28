@@ -16986,3 +16986,64 @@ initialization), #254 (filemode propagation and ADD loop index reuse), and
 
 GitHub Actions run `46104578650` for commit `cb133f5` passed. The e2e runner
 is manual-only and does not execute in CI; no guest is available there.
+
+## 2026-11-28 — M310 shallow-boundary GIT LOG
+
+The 2026-11-28 end-to-end gate had one failure: `GIT LOG -n 16` returned RC 8
+with `DMSSTT002E File C30F39A6 GITOBJ G not found` and `LOG COMMIT NOT FOUND`
+on production G. The repository is a depth-1 clone that has since received
+incremental pulls, so fifteen commits are present and the sixteenth parent is
+genuinely absent. Git stops a log at the shallow boundary; this client failed
+the whole command.
+
+Target investigation (read-only): G `HEAD` resolved to
+`BE43A71F4C6030A0D8D3649DFDFE478409D03A10`. `GIT LOG -n 2` and `-n 15`
+succeeded; `-n 16` failed at `C30F39A6D18F73728807829110FE963CE2BA3978`, the
+parent of node 14 `0E5E3F27C6DC187EBBB7E3B254B4714D762ABE41`. `LISTFILE
+GITPACKS REPO G` returned DMSLST002E, so no pack could hold the object and the
+absence was not a loose-store miss.
+
+Fix in `src/GITVREF.EXEC`:
+
+- `trylooselog` treats a missing parent after at least one verified commit as
+  the boundary: it stops the walk, keeps the verified snapshots, prints
+  `LOG SHALLOW BOUNDARY <last-present-oid>` before `LOG DATA BEGIN`, and
+  returns OK. A missing start commit still prints `LOG COMMIT NOT FOUND` and
+  returns RC 8; malformed objects still fail closed.
+- `readllobj` no longer treats a loose-file miss as immediately missing. If a
+  `GITPACKS REPO` registry exists, it verifies the OID through
+  `GIT VERIFY-OBJECT` and returns `PACKED` when a pack holds it, so a packed
+  ancestor can never be mistaken for the shallow boundary and silently
+  truncated. `LOG PACKED ANCESTOR NOT READABLE <oid>` fails closed.
+- The existence probes run under `SET CMSTYPE HT`/`RT` (the pattern already
+  used by `GIT MERGE` and `GITWT`) so the expected miss does not print
+  `DMSSTT002E` into otherwise successful output.
+
+Host guards: `tests/check-canonical-source.sh M260` now also pins the boundary
+tokens, the pack-registry gate, the packed-ancestor result, and the message
+suppression; its pass line is `PASS 16`. `M208` (Regina syntax and 80 columns),
+`AUDIT`, `LIVEDEPS`, and `git diff --check` pass.
+
+CMS deployment used FTP ASCII GET to `GITVREF M310NEW A`, then `M310FX2` and
+`M310FX3` after two refinements. Each was verified with `GIT HASH-WORKFILE`;
+the final G copy is `14703B6763755DE79783DC3CA5D866F54A58247E`, matching
+`git hash-object src/GITVREF.EXEC`. The pre-change G copy is retained as
+`GITVREF M310BK G`; the three A staging files were left in place. No FORMAT,
+DIRECTXA, RELEASE, extent change, or repository-data erase was performed.
+
+Target results after promotion:
+
+- `GIT LOG -n 16`: RC 0, no DMS messages, `LOG SHALLOW BOUNDARY
+  0E5E3F27C6DC187EBBB7E3B254B4714D762ABE41`, 15 nodes, `LOG DATA END`.
+  CMS `Ready` timing 44.98s, under the 120-second defect threshold.
+- `GIT LOG -n 15`: 15 nodes and no boundary line, because the requested depth
+  never reads the absent parent.
+- `GIT LOG -n 2` and `GIT SHOW HEAD` unchanged.
+- Disposable `0601 B`: `GIT --FM B LOG -n 16` returned both commits and no
+  boundary line because its history ends at a real root; `SHOW HEAD` passed.
+
+The full 33-command e2e gate was rerun after deployment: 33/33 passed, zero
+defect records, slowest command 44.8s (`GIT LOG -n 16`), none over 120s. B was
+restored from its `M310BK` backups by the gate. Issue #215 keeps the
+deep-history/fsck gap and receives a comment describing the boundary fix; the
+symptom is no longer a failure.
