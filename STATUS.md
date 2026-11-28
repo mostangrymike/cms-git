@@ -11,7 +11,7 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
 | Latest milestone | **M316** — native direct import and first checkout |
 | Latest commit | M315/M316 streaming HTTP, direct native import, and native checkout; see `git log -1 --oneline` |
 | Build | native `GITFIN` and `GITWCHK` MODULEs built on CMS |
-| Host CI | full local gate (161 commands) passes; GitHub Actions verification pending |
+| Host CI | full local gate (161 commands) and GitHub Actions run `46187343727` pass |
 | CMS target | fetch 9.04s, clean native import 21.35s, native checkout 12.99s; B holds 224 objects / 209 files with exact sample OIDs; final one-shot timing pending (#256) |
 
 ## What is proven
