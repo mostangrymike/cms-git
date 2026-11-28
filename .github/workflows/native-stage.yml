@@ -288,6 +288,8 @@ jobs:
         run: python3 tests/test-m309-content-diff.py
       - name: Check M260 loose-store GIT LOG fallback
         run: sh tests/check-canonical-source.sh M260
+      - name: Check M311 shallow clone request
+        run: sh tests/check-canonical-source.sh M311
       - name: Check M190 7736-object selective seek closure
         run: python3 tests/test-m203-bounded-batch.py M190S
       - name: Compare M190 indexed seek vs M188 two-pass host

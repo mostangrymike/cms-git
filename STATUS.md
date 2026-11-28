@@ -8,11 +8,11 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
 | Field | Value |
 |---|---|
 | Branch | `main` |
-| Latest milestone | **M310** — `GIT LOG` stops at the shallow history boundary |
-| Latest commit | M310 shallow-boundary LOG, host guard, target proof, and archive refresh; see `git log -1 --oneline` for the exact commit |
+| Latest milestone | **M311** — clone sends the shallow request and avoids duplicate blob verification |
+| Latest commit | M311 shallow-clone request and activation readback fixes; see `git log -1 --oneline` for the exact commit |
 | Build | no package build; host checks only |
-| Host CI | full local gate (154 commands) and GitHub Actions runs `46092112758`, `46104578650`, `46157376774` pass |
-| CMS target | 12 runtime EXECs deployed to G and hash-verified; `GITVREF` M310 deployed (`14703B6763755DE79783DC3CA5D866F54A58247E`); M307–M310 target-tested; 33-command e2e gate passes 33/33; B restored to its pre-test refs/map/workfiles; backups `M306BK`, `M309BK`, `M310BK` retained |
+| Host CI | full local gate (155 commands) passes; GitHub Actions verification pending for M311 |
+| CMS target | `GITPOST` M311 (`B7FE3D19972E0D704C3ED80FA1D37794E3A7B9C3`) and `GITFACT` M311 (`0880839652AB0E5E05F72FD155384B9E670E8372`) deployed and hash-verified; fetch/import/activate target-tested on B scratch artifacts; backups `GITPOST M311BK G`, `GITFACT M311BK/M311B2 G` retained |
 
 ## What is proven
 
@@ -62,6 +62,14 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
   mode merge `9F700C5C54E9AF5C99F40AAB1C2BDA4B3A2A2B71` and structural merge
   `CD2B4DB6AF4022F6193D28D98D7A62406D605B17`; both merge trees and the final
   restored state were verified.
+- M311 fixes clone's shallow request. `GITPOST` now emits `deepen 1` when
+  `HAVE` is empty; the previous inverted test silently fetched full
+  history. On B, the same `main` fetch dropped from 11,960 objects /
+  3,988,066 bytes / 62.34s to 224 objects / 1,086,006 bytes / 17.44s.
+  Import completed in 36.23s. `GITFACT` closure verification now checks
+  exact headers for every object and reads only TREE bodies, relying on
+  the preceding authenticated batch install instead of re-scanning every
+  blob; activation readback dropped from a >300s timeout to 42.43s.
 - M310 makes `GIT LOG` stop cleanly at the depth-1 shallow boundary. When
   the next first-parent commit is absent from both the loose store and
   every registered M299 pack, the verified commits are emitted, followed by
@@ -112,22 +120,30 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
 - CMS runtime source deployed on `GIT600 G` on 2026-11-27; all 12 runtime
   EXECs were promoted from verified A staging files and hash-matched current
   `main`. M310 replaced `GITVREF.EXEC` on 2026-11-28 with blob
-  `14703B6763755DE79783DC3CA5D866F54A58247E`. The existing `GIT LEVEL M176`
-  output is a native-generation marker, not the whole-client source revision.
+  `14703B6763755DE79783DC3CA5D866F54A58247E`. M311 replaced `GITPOST.EXEC`
+  (`B7FE3D19972E0D704C3ED80FA1D37794E3A7B9C3`) and `GITFACT.EXEC`
+  (`0880839652AB0E5E05F72FD155384B9E670E8372`) after A-staging hash checks.
+  The existing `GIT LEVEL M176` output is a native-generation marker, not the
+  whole-client source revision.
 - Item-1 read-only user-command stress: 15/16 passed on the 2026-11-16 runtime.
   `GIT LOG -n 16` stopped at missing object `C30F39A6`; M310 fixes that
   boundary behavior (issue #215 retains the deep-history gap). No command
   exceeded 120 seconds; slowest CMS-reported timing was about 23.4s.
 
 - A 33-command CMS end-to-end gate (`scripts/e2e_cms.py`) passed 33/33 on
-  2026-11-28 after M310: read-only G suite plus disposable-B write suite,
-  slowest command 44.8s (`GIT LOG -n 16`), none over 120 seconds, zero defect
-  records.
+  2026-11-28 after M311: read-only G suite plus disposable-B write suite,
+  slowest command 47.7s (`GIT LOG -n 16`), none over 120 seconds, zero defect
+  records. B's refs/map/workfiles were restored; M311 scratch artifacts remain.
 
 ## What is not proven
 
 - Host/CI success is **not** CMS target proof. Do not describe a milestone as
   target-proven unless a real CMS run is recorded.
+- M311 is narrow: the 224-object `main` tip exceeds the current 50-file
+  worktree checkout cap, so the target proof covers fetch, import, and
+  activation separately rather than claiming a completed one-shot clone.
+  A fresh clone still needs an approved empty repository minidisk. Scratch
+  packs/stages/indexes and the installed unreachable objects remain on B.
 - M310 is narrow: the shallow boundary is inferred from the first absent
   parent, because the client does not persist a Git shallow file. A
   corrupted or pruned ancestor therefore ends the log the same way a real

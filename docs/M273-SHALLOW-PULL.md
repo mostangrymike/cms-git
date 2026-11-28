@@ -71,10 +71,11 @@ skips the stage-closure walk, because the pack cannot contain that closure.
 
 After install, every activation (incremental or full) runs the same
 installed-closure verification: starting at the new root tree, `GITFACT`
-walks the loose store and requires each reachable object to exist with a
-matching OID, type, size, and total `DATA` length.  This proves the
-installed closure is structurally complete; it does not re-hash every blob
-body.
+walks the loose store and requires each reachable object to exist with an
+exact OID/TYPE/SIZE header.  TREE bodies are read and validated for graph
+traversal.  `M274L5 BATCH` has already authenticated selected object content;
+the closure pass deliberately does not re-read every blob body.  This keeps
+the graph check fail-closed without duplicating a full, expensive blob scan.
 
 ## Pull sequence
 
@@ -114,6 +115,10 @@ An empty pack (server already has everything) is accepted; the pull reports
 | already up to date | `Already up to date` | ~3.7 s |
 | `90095C2B` -> `8AEEFDF1` (3 objects, 287 B) | `PULL COMPLETE`, `FAST-FORWARD` | ~2 s |
 | `GIT CLONE` of `cms-git-push-test` (`testmin`, 6 objects, 435 B) | `GIT CLONE COMPLETE` | ~2 s |
+| M311 before: `FETCH-PACK main DEPTH 1` | 11,960 objects, 3,988,066 B | 62.34 s |
+| M311 after: `FETCH-PACK main DEPTH 1` | 224 objects, 1,086,006 B | 17.44 s |
+| M311 `FETCH-IMPORT` | 224 objects verified | 36.23 s |
+| M311 `FETCH-ACTIVATE` readback | 224 existing objects verified | 42.43 s |
 
 ## Transport
 
@@ -138,6 +143,13 @@ previously truncated small responses and produced
    default, rather than assuming `main`.
 3. `GIT INIT <object-filemode> <default-branch>`.
 4. Run the same fast-forward pull path described above with `HEAD`.
+
+M311 corrected the clone request: `GITPOST` emits `deepen 1` only when
+`HAVE` is empty.  The previous inverted condition omitted the packet and
+silently requested full history.  Incremental `HAVE` pulls are unchanged.
+The 224-object `main` tip used for the M311 phase measurements exceeds the
+50-file checkout cap, so those measurements prove fetch/import/activation,
+not a completed one-shot clone of `main`.
 
 The first pull into the initialized repository is a create: `GITUPD` accepts
 the zero old object-id only when `HEAD` still names the branch and no branch

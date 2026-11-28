@@ -479,6 +479,9 @@ unmapped changes fail closed; no conflict markers are written. Dirty or
 incomplete maps, binary blobs, and unsupported tree modes are rejected. Pack,
 stage and index files remain available for recovery. The shallow pull path is
 CMS-validated (measured tip-to-tip timings in `docs/M273-SHALLOW-PULL.md`).
+M311 fixes the clone-only `deepen 1` request; the target `main` fetch dropped
+from 11,960 objects / 62.34s to 224 objects / 17.44s, and activation no longer
+re-scans every blob.
 CMS validation on 2026-11-11 covered nested, long and multi-dot mapped paths
 and fast-forward pulls applying mapped updates, additions and removals. The
 new divergent-history merge path has host checks only; it is not CMS-validated.

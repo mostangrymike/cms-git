@@ -5239,6 +5239,52 @@ echo 'M301 REXX syntax and 80-column checks PASS'
 exit $?
 fi
 
+# M311 pins the clone-only shallow request: HAVE fetches stay incremental,
+# while an empty HAVE must emit the protocol v0 deepen packet.
+if [ "${1:-}" = "M311" ]; then
+(
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+python3 - "$root/src/GITPOST.EXEC" "$root/src/GITFPACK.EXEC" \
+        "$root/src/GITFACT.EXEC" <<'PY'
+from pathlib import Path
+import sys
+
+post = Path(sys.argv[1]).read_text()
+fpack = Path(sys.argv[2]).read_text()
+fact = Path(sys.argv[3]).read_text()
+required = (
+    "depth=0",
+    "depth=val",
+    "if depth>0 & have='' then do",
+    "deepen='deepen '||depth",
+    "call toasciihex '0000'",
+    "call toasciihex '0009done'",
+)
+for token in required:
+    if token not in post:
+        raise SystemExit(f'M311 shallow request guard missing {token!r}')
+if "if depth>0 & have\\='' then do" in post:
+    raise SystemExit('M311 clone must request depth only when HAVE is empty')
+for token in ("if have\\='' then postopt=' HAVE '||have",
+              "else if depth>0 then postopt=' DEPTH '||depth"):
+    if token not in fpack:
+        raise SystemExit(f'M311 fetch option guard missing {token!r}')
+closure = fact[fact.index('verify_closure:'):]
+for token in ("'EXECIO 3 DISKR'", "if otype\\='TREE' then iterate",
+              "do ti=4 to tobj.0", "datachars=datachars+length(dhex)",
+              "if datachars\\=osize*2 then do"):
+    if token not in closure:
+        raise SystemExit(f'M311 closure readback guard missing {token!r}')
+if closure.index("if otype\\='TREE' then iterate") > closure.index(
+        "'EXECIO * DISKR'"):
+    raise SystemExit('M311 closure readback scans blobs before tree gating')
+print('M311 SHALLOW CLONE REQUEST SOURCE GUARDS PASS')
+PY
+)
+exit $?
+fi
+
 # Fail closed on unknown selector names; never run an unrelated default gate.
 if [ "$#" -gt 1 ]; then
   echo "FAIL: expected at most one guard selector" >&2

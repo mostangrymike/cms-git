@@ -333,12 +333,13 @@ assert "if pullold\\=zeros then do" in GIT
 assert FACT.count("call verify_closure treeoid objectfm") == 1
 assert "call verify_closure treeoid objectfm\nif result\\='OK' then exit 8" in FACT
 assert "if incremental then do" not in FACT
-# Verify the recorded metadata, not just tree structure.
-assert "if word(tobj.ti,2)\\=current then oidmatch=0" in FACT
-assert "if oidcount\\=1 | oidmatch=0 then do" in FACT
+# Verify exact loose-object headers and TREE bodies, not just tree structure.
+assert "'EXECIO 3 DISKR' objectfn 'GITOBJ' objectfm" in FACT
+assert "word(hobj.1,2)\\=current" in FACT
+assert "hobj.0\\=3" in FACT
 assert "if otype\\='COMMIT' & otype\\='TREE' & otype\\='BLOB'" in FACT
-assert "if sizecount\\=1 | datatype(osize,'W')\\=1 | osize<0 then do" in FACT
-assert "if length(thex)\\=osize*2 then do" in FACT
+assert "if datatype(osize,'W')\\=1 | osize<0 then do" in FACT
+assert "if datachars\\=osize*2 then do" in FACT
 # The uppercase TYPE must be compared with uppercase TREE.
 assert "if otype\\='TREE' then iterate" in FACT
 assert "otype\\='tree'" not in FACT

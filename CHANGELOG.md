@@ -5,6 +5,13 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Add M311: clone now sends the protocol-v0 `deepen 1` request when
+  `HAVE` is empty. The inverted condition previously fetched full
+  history: the target `main` pack fell from 11,960 objects / 3.99 MB /
+  62.34s to 224 objects / 1.09 MB / 17.44s. Import took 36.23s.
+  `GITFACT` closure verification now reads exact headers for all objects
+  and only TREE bodies for graph traversal, eliminating duplicate blob
+  scans; target activation readback fell from a >300s timeout to 42.43s.
 - Add M310: `GIT LOG` stops at the depth-1 shallow boundary instead of
   failing. When the next first-parent commit is absent from the loose
   store and every registered pack, the verified commits are printed with

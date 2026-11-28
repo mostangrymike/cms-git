@@ -17051,3 +17051,76 @@ symptom is no longer a failure.
 GitHub Actions run `46157376774` for commit `ae8c871` passed. Issue #215 was
 commented with the boundary fix and target evidence; it remains open for full
 history/`--unshallow` and the fsck-equivalent sweep.
+
+## 2026-11-28 — M311 shallow clone request and activation readback
+
+The user reported that `GIT CLONE` takes a long time. A retained target run
+showed a nominal depth-1 clone downloading 11,960 objects / 3,988,066 bytes,
+then spending more than 1,200 seconds in pack import. A small branch such as
+`m306-small` fetched only six objects, which made the behavior look dependent
+on history size rather than the requested depth.
+
+A temporary plain-HTTP capture proxy in front of the existing TLS bridge
+showed the actual clone request body contained `want`, flush, and `done`, but
+no `deepen` packet. A diagnostic `GITPOST` copy printed `DEPTH 1 HAVE` while
+the expression `(depth>0 & have\='')` evaluated to false. The source used the
+wrong inequality: it requested depth only when `HAVE` was non-empty. Clone has
+an empty `HAVE`, so the server received a normal full-history request.
+
+Fix in `src/GITPOST.EXEC`:
+
+```rexx
+if depth>0 & have='' then do
+ deepen='deepen '||depth
+ ...
+end
+```
+
+Incremental `HAVE` fetches are unchanged. `GITFPACK` already selects `HAVE`
+when present and `DEPTH 1` otherwise. The canonical archive was refreshed and
+`tests/check-canonical-source.sh M311` now pins the empty-HAVE condition, the
+`deepen` packet, the fetch-option selection, and the activation readback shape.
+
+Target deployment used FTP ASCII GET to `GITPOST M311NEW A`, verified blob
+`B7FE3D19972E0D704C3ED80FA1D37794E3A7B9C3`, backed up the prior G copy as
+`GITPOST M311BK G`, and promoted the new EXEC. No module rebuild, FORMAT,
+DIRECTXA, RELEASE, extent change, or repository-data erase was performed.
+
+Measured on `0601 B` through the real bridge:
+
+| Phase | Before | After M311 |
+| --- | --- | --- |
+| `FETCH-PACK main DEPTH 1` | 11,960 objects, 3,988,066 B, 62.34s | 224 objects, 1,086,006 B, 17.44s |
+| `FETCH-IMPORT` | >1,200s timeout on the full-history pack | 36.23s, all 224 objects verified |
+| `FETCH-ACTIVATE` readback | >300s timeout after batch install | 42.43s with the same 224 objects already present |
+
+Activation exposed a second performance defect. `GITFACT verify_closure` read
+every loose object and concatenated all DATA records into one REXX string,
+including blobs up to 901,046 bytes. Repeated concatenation copied a growing
+string and made the check quadratic. The first fix stopped buffering non-tree
+DATA but still re-scanned every blob; target readback improved to 69.93s but
+remained too slow.
+
+The final `GITFACT` change uses the already authenticated `M274L5 BATCH` result:
+the closure walk checks `STATE` plus the exact three-record OID/TYPE/SIZE header
+for every reachable object, then reads and validates only TREE bodies for graph
+traversal. Selected object content is authenticated by the batch loader before
+it is written; unchanged loose objects were authenticated when first installed.
+Malformed headers, missing objects, malformed trees, and size mismatches still
+fail closed. The final G copy is blob
+`0880839652AB0E5E05F72FD155384B9E670E8372`; the pre-change and intermediate
+copies are retained as `GITFACT M311BK G` and `GITFACT M311B2 G`, with staging
+copies `GITFACT M311NEW/M311FX2 A`.
+
+The 224-object `main` tip exceeds the current 50-file worktree checkout cap, so
+this evidence proves fetch, import, and activation separately; it is not a claim
+that a complete one-shot clone of `main` succeeded. A clean clone still requires
+an approved empty repository minidisk. B retains the `M311PACK`–`M321PACK`
+scratch packs/stages/indexes and the unreachable loose objects installed during
+the measurements. Nothing was erased or cleaned automatically.
+
+The final M311 host gate ran all 155 workflow commands with zero failures.
+The 33-command CMS e2e gate also passed 33/33 with zero defect records;
+slowest command was 47.7s (`GIT LOG -n 16`). B's refs/map/workfiles were
+restored by the gate, while the M311 profiling packs/stages/indexes and
+unreachable loose objects were left in place.

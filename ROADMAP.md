@@ -51,7 +51,7 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 |---|---|---|
 | Repository minidisk selection | Narrow | M306 keeps runtime/support files on G and uses `--FM <letter>` for per-minidisk repository data; clone validates capacity and an empty namespace. |
 | Credential-at-rest protection | Missing | `GHCRED` is plaintext CMS records. |
-| Deep clone / `--unshallow` | Missing | Depth-1; full history won't fit the object disk. M310 makes the resulting log boundary explicit. |
+| Deep clone / `--unshallow` | Missing | Depth-1; full history won't fit the object disk. M311 fixes the clone request so depth 1 is actually sent; M310 makes the resulting log boundary explicit. |
 | Multi-remote fetch / `fetch --all` / prune | Missing | One remote per operation. |
 | Push force-with-lease | Missing | M281 is narrow fast-forward. |
 | Push branch/tag deletion | Missing | Not in M281. |
@@ -64,7 +64,7 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 | `fsck`-equivalent sweep | Missing | Only `VERIFY-OBJECT` / `VERIFY-REF`. |
 | Alternates / shared store | Missing | — |
 | Incremental repack | Narrow | M299 GC + `REPACK`; no incremental policy. |
-| Depth-1 history boundary | Narrow | M310 stops `GIT LOG` at the first absent first-parent commit and reports `LOG SHALLOW BOUNDARY <oid>` with RC 0; a missing start commit or packed-only ancestor still fails closed. The boundary is inferred, not persisted. Full history and `--unshallow` remain missing. |
+| Depth-1 history boundary | Narrow | M311 sends `deepen 1` on clone; M310 stops `GIT LOG` at the first absent first-parent commit and reports `LOG SHALLOW BOUNDARY <oid>` with RC 0. The boundary is inferred, not persisted; full history and `--unshallow` remain missing. |
 
 ## 6. CI and tests — [#217](https://github.com/mostangrymike/cms-git/issues/217)
 
