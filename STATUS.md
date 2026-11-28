@@ -11,7 +11,7 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
 | Latest milestone | **M311** — clone sends the shallow request and avoids duplicate blob verification |
 | Latest commit | M311 shallow-clone request and activation readback fixes; see `git log -1 --oneline` for the exact commit |
 | Build | no package build; host checks only |
-| Host CI | full local gate (155 commands) passes; GitHub Actions verification pending for M311 |
+| Host CI | full local gate (155 commands) and GitHub Actions run `46166070820` pass |
 | CMS target | `GITPOST` M311 (`B7FE3D19972E0D704C3ED80FA1D37794E3A7B9C3`) and `GITFACT` M311 (`0880839652AB0E5E05F72FD155384B9E670E8372`) deployed and hash-verified; fetch/import/activate target-tested on B scratch artifacts; backups `GITPOST M311BK G`, `GITFACT M311BK/M311B2 G` retained |
 
 ## What is proven
