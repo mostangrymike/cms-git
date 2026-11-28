@@ -354,7 +354,8 @@ static int walk_tree(const char *oid,const char *prefix,int depth) {
     path[strlen(prefix)+namelen]=0;
     {
       unsigned char raw[20]; int i;
-      for(i=0;i<20;i++) raw[i]=body[pos+i]; oidhex(raw,child);
+      for(i=0;i<20;i++) raw[i]=body[pos+i];
+      oidhex(raw,child);
     }
     pos+=20;
     for(mi=0;mi<mlen;mi++) modeval=modeval*10+(unsigned long)(mode[mi]-0x30);
