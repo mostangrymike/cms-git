@@ -294,6 +294,14 @@ jobs:
         run: sh tests/check-canonical-source.sh M312
       - name: Check M314 runtime command shadow guard
         run: sh tests/check-canonical-source.sh M314
+      - name: Check M315 streaming HTTP store
+        run: sh tests/check-canonical-source.sh M315
+      - name: Test M315 direct native import
+        run: python3 tests/test-m315-fast-import.py
+      - name: Check M316 native first checkout
+        run: sh tests/check-canonical-source.sh M316
+      - name: Test M316 native first checkout
+        run: python3 tests/test-m316-native-checkout.py
       - name: Check M190 7736-object selective seek closure
         run: python3 tests/test-m203-bounded-batch.py M190S
       - name: Compare M190 indexed seek vs M188 two-pass host

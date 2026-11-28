@@ -484,7 +484,8 @@ from 11,960 objects / 62.34s to 224 objects / 17.44s, and activation no longer
 re-scans every blob. M312/M313 raise checkout to 4,096 mapped files and preserve
 wide/raw files in framed records and prevents cloned runtime EXECs from
 shadowing G; a 224-object / 209-file clone completes, with remaining full-path
-performance tracked in issue #256.
+performance tracked in issue #256. M315/M316 add native direct import and
+first checkout; measured phases total 43.38s.
 CMS validation on 2026-11-11 covered nested, long and multi-dot mapped paths
 and fast-forward pulls applying mapped updates, additions and removals. The
 new divergent-history merge path has host checks only; it is not CMS-validated.

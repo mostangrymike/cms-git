@@ -5343,6 +5343,66 @@ PY
 exit $?
 fi
 
+# M315: large HTTP reads must stream into PACK records without quadratic copies.
+if [ "${1:-}" = "M315" ]; then
+(
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+python3 - "$root/src/GITPOST.EXEC" "$root/src/GIT.EXEC" \
+        "$root/src/GITFFAST.EXEC" "$root/src/GITFIN.C" <<'PY'
+from pathlib import Path
+import sys
+post = Path(sys.argv[1]).read_text()
+git = Path(sys.argv[2]).read_text()
+fast = Path(sys.argv[3]).read_text()
+native = Path(sys.argv[4]).read_text()
+for token in ("r=Socket('Recv',s,65536)", "if got>65536",
+              "spos=1", "sbuf=sbuf||substr(shex,spos,take)"):
+    if token not in post:
+        raise SystemExit(f'M315 streaming HTTP guard missing {token!r}')
+if "sbuf=sbuf||shex" in post:
+    raise SystemExit('M315 storefeed still copies the whole receive buffer')
+for token in ("'EXEC GITFFAST' pullpack objectfm",
+              "if command = 'FETCH-FAST' then do"):
+    if token not in git:
+        raise SystemExit(f'M315 pull fast path missing {token!r}')
+for token in ("'PIPE CMS GITFIN IMPORT' objectfm",
+              "FAST IMPORT PASS "):
+    if token not in fast:
+        raise SystemExit(f'M315 native wrapper missing {token!r}')
+for token in ("static int prepass_cache", "static int import_direct",
+              "FAST PACK SHA1 FAIL", "write_loose("):
+    if token not in native:
+        raise SystemExit(f'M315 native importer missing {token!r}')
+print('M315 STREAMING HTTP AND DIRECT IMPORT GUARDS PASS')
+PY
+)
+exit $?
+fi
+
+# M316: first checkout uses the native tree walker/workfile writer.
+if [ "${1:-}" = "M316" ]; then
+(
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+python3 - "$root/src/GITWT.EXEC" "$root/src/GITWCHK.C" <<'PY'
+from pathlib import Path
+import sys
+wt = Path(sys.argv[1]).read_text()
+native = Path(sys.argv[2]).read_text()
+for token in ("if mapcount=0 then do", "'GITWCHK' treeroot objectfm workfm"):
+    if token not in wt:
+        raise SystemExit(f'M316 native checkout route missing {token!r}')
+for token in ("static int walk_tree", "static int write_blob",
+              "static int write_map", "CHECKED OUT TREE FILES"):
+    if token not in native:
+        raise SystemExit(f'M316 native checkout source missing {token!r}')
+print('M316 NATIVE FIRST CHECKOUT GUARD PASS')
+PY
+)
+exit $?
+fi
+
 # Fail closed on unknown selector names; never run an unrelated default gate.
 if [ "$#" -gt 1 ]; then
   echo "FAIL: expected at most one guard selector" >&2

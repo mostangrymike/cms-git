@@ -49,7 +49,7 @@ assert prepare.count("'MAKEBUF'") == 1
 assert prepare.count("'DROPBUF' mcbuf") == 1
 assert "do while queued()>0" in prepare
 assert "mergeconflictrc=rc" in prepare
-assert pull.index("'EXEC GIT --FM' objectfm 'FETCH-ACTIVATE'") < pull.index(
+assert pull.index("'EXEC GITFFAST' pullpack objectfm") < pull.index(
     "if mergecheckrc=12 then do")
 assert pull.index("if mergecheckrc=12 then do") < pull.index(
     "'EXEC GIT --FM' objectfm 'FETCH-TRACK'")

@@ -8,11 +8,11 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
 | Field | Value |
 |---|---|
 | Branch | `main` |
-| Latest milestone | **M314** — full-tree clone without runtime command shadowing |
-| Latest commit | M312–M314 full-tree checkout, exact framed workfiles, and runtime-name isolation; see `git log -1 --oneline` |
-| Build | no package build; host checks only |
-| Host CI | full local gate (157 commands) and GitHub Actions run `46176892117` pass |
-| CMS target | B holds 224 objects / 209 files at `34831D58BBEA6E4D47CC990F7183FC7E08C84CF9`; `GITWT` M314 hash `5BC5ADCBEFF772D401A0F894AF60534E40A8D1CE`; checkout 94.93s, exact sample OIDs verified, no runtime shadows; full path 195.68s (#256) |
+| Latest milestone | **M316** — native direct import and first checkout |
+| Latest commit | M315/M316 streaming HTTP, direct native import, and native checkout; see `git log -1 --oneline` |
+| Build | native `GITFIN` and `GITWCHK` MODULEs built on CMS |
+| Host CI | full local gate (161 commands) passes; GitHub Actions verification pending |
+| CMS target | fetch 9.04s, clean native import 21.35s, native checkout 12.99s; B holds 224 objects / 209 files with exact sample OIDs; final one-shot timing pending (#256) |
 
 ## What is proven
 
@@ -62,6 +62,13 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
   mode merge `9F700C5C54E9AF5C99F40AAB1C2BDA4B3A2A2B71` and structural merge
   `CD2B4DB6AF4022F6193D28D98D7A62406D605B17`; both merge trees and the final
   restored state were verified.
+- M315 streams HTTP into PACK records with 64 KiB reads and adds
+  `GITFIN`, a native verified PACK-to-loose-object importer. Pull/clone
+  bypass stage/index/activation on this path. Target fetch is 9.04s;
+  clean 224-object import is 21.35s. M316 adds `GITWCHK`, a native first
+  checkout that writes the existing GITWORK map and framed workfiles in
+  12.99s for 209 files. Measured phases total 43.38s; a final clean
+  one-shot clone remains issue #256.
 - M314 prevents cloned workfiles from shadowing runtime commands. Natural
   names beginning `GIT` and the reserved support stems are allocated as
   synthetic `WT###### GITF` files. B no longer contains `GIT EXEC B` or
@@ -71,8 +78,8 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
   for UTF-8/binary bytes and lines longer than CMS LRECL 80, reads loose
   objects directly instead of spawning `PACK-READ`, coalesces object DATA
   into 2 KiB chunks, and converts blobs as a stream. A clean B clone now
-  completes with all 224 objects and 209 files. Checkout fell from 791.90s
-  to about 100s; the complete path is 195.68s, still defect #256.
+  completes with all 224 objects and 209 files. M316 reduces first checkout
+  from 94.93s to 12.99s.
 - M311 fixes clone's shallow request. `GITPOST` now emits `deepen 1` when
   `HAVE` is empty; the previous inverted test silently fetched full
   history. On B, the same `main` fetch dropped from 11,960 objects /
@@ -134,10 +141,13 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
   `14703B6763755DE79783DC3CA5D866F54A58247E`. M311 replaced `GITPOST.EXEC`
   (`B7FE3D19972E0D704C3ED80FA1D37794E3A7B9C3`) and `GITFACT.EXEC`
   (`0880839652AB0E5E05F72FD155384B9E670E8372`) after A-staging hash checks.
-  M312/M313 replaced `GITWT.EXEC` (`5BC5ADCBEFF772D401A0F894AF60534E40A8D1CE`)
-  and `GIT.EXEC` (`8E01A3724A4908D564A2648357F1DA0580BCEAB2`) for full-tree
-  checkout. The existing `GIT LEVEL M176` output is a native-generation marker,
-  not the whole-client source revision.
+  M312/M313 replaced `GITWT.EXEC` (`EFBA26D7C74A308D2087D4D83F391328DE649F94`)
+  and `GIT.EXEC` (`80284BF7B4030130B04F17AFE220FC14CA60F3C3`) for full-tree
+  checkout. M315/M316 deployed `GITPOST.EXEC`
+  (`B516CBD0D62B2A82DED2790D0E3AC2C7F4B7C16B`), `GITFFAST.EXEC`
+  (`C6DFC162AD7B908E5CCF6E258624AAB711BB3B81`), and native MODULEs `GITFIN`
+  and `GITWCHK`. The existing `GIT LEVEL M176` output is a native-generation
+  marker, not the whole-client source revision.
 - Item-1 read-only user-command stress: 15/16 passed on the 2026-11-16 runtime.
   `GIT LOG -n 16` stopped at missing object `C30F39A6`; M310 fixes that
   boundary behavior (issue #215 retains the deep-history gap). No command
@@ -156,8 +166,9 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
   but wide/raw CMS workfiles display frame bytes rather than ordinary text.
   Target round-trip hashes match `9E777247A92138D514B01D18303B20464A59E345`
   (`M13O_NATIVE_INTERFACE.md`) and `C541B49C71A6384D2B7EEFC448360959CD39EC59`
-  (`NOTES.md`). The full path remains 195.68s, above the 120-second threshold
-  (issue #256). B holds the requested `main` clone; no cleanup was performed.
+  (`NOTES.md`). Native phase measurements total 43.38s, but the final clean
+  one-shot clone has not been rerun, so issue #256 stays open. B holds the
+  requested `main` clone; no cleanup was performed.
 - M310 is narrow: the shallow boundary is inferred from the first absent
   parent, because the client does not persist a Git shallow file. A
   corrupted or pruned ancestor therefore ends the log the same way a real

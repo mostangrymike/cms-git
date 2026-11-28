@@ -981,6 +981,10 @@ if command = 'FETCH-PACK' then do
    'EXEC GITFPACK --FM' objectfm '' rest
    exit rc
 end
+if command = 'FETCH-FAST' then do
+   'EXEC GITFFAST' rest
+   exit rc
+end
 if command = 'FETCH-IMPORT' then do
    'EXEC GITFIMP' rest
    exit rc
@@ -1694,16 +1698,9 @@ if command='PULL' then do
           needblocks 'required for this pull'
       exit 8
    end
-   'EXEC GIT --FM' objectfm 'FETCH-IMPORT' pullpack objectfm
+   'EXEC GITFFAST' pullpack objectfm
    if rc\=0 then do
-      say 'GIT PULL: import failed; pack retained for recovery'
-      exit rc
-   end
-   incopt=''
-   if pullhave\='' then incopt=' INCREMENTAL'
-   'EXEC GIT --FM' objectfm 'FETCH-ACTIVATE' pullpack pullindex objectfm||incopt
-   if rc\=0 then do
-      say 'GIT PULL: activation failed; stage and index retained'
+      say 'GIT PULL: direct native import failed; pack retained'
       exit rc
    end
    call localbranchtip currentbranch
@@ -1960,7 +1957,7 @@ if command='PULL' then do
    end
    say 'PULL COMPLETE' pullremote branchfromremote pullold pulltarget
     if pulltarget\=pullnew then say 'PULL REMOTE TIP' pullnew
-   say 'PULL PACK RETAINED' pullpack 'INDEX' pullindex objectfm
+   say 'PULL PACK RETAINED' pullpack objectfm
    exit 0
 end
 /* M281: push local commits to a remote Git repository. */

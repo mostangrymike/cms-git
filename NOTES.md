@@ -17209,3 +17209,53 @@ tracked as issue #257; the remaining full-path performance defect is #256.
 GitHub Actions run `46176892117` for commit `96ead4d` passed. Issue #257 was
 closed after target verification; issue #256 remains open for the full-path
 120-second performance defect.
+
+## 2026-11-28 — M315/M316 native clone/pull fast path
+
+The user requested Linux-like clone/pull speed and explicitly allowed native
+C/assembler work. Profiling the 224-object / 209-file `main` fixture showed
+three dominant phases: HTTP receive/store, PACK import/activation, and first
+checkout.
+
+M315:
+
+- `GITPOST` now reads 64 KiB per socket call and streams incoming hex into
+  128-character PACK records without repeatedly copying the whole receive
+  buffer. Target fetch dropped from 17.44s to 9.04s.
+- `GITFIN.C` verifies the PACK trailer, inflates and reconstructs every object,
+  authenticates each object OID, and writes loose objects directly. It retains
+  the PACK/META but bypasses stage, index, separate stage readback, and
+  `GITFACT` activation. Existing loose objects are fully read back and
+  authenticated before reuse.
+- Loose-object DATA records use one buffered `fwrite` per record instead of two
+  `fputc` calls per hex nib. Clean 224-object import measures 21.35s.
+- `GITFFAST.EXEC` wraps the module with FILEDEF ownership and summary guards.
+  `GIT PULL` and `GIT CLONE` use this path through `GITFFAST`.
+
+M316:
+
+- `GITWCHK.C` walks the commit tree directly from loose objects, allocates
+  natural or synthetic CMS file IDs, writes text/framed workfiles, and emits
+  the existing GITWORK map format. `GITWT CHECKOUT-TREE` uses it when the map
+  is empty; the REXX path remains for non-empty maps.
+- Git tree/blob bytes are treated as raw ASCII. CMS filename/text conversion is
+  separate. This avoids EBCDIC literal mismatches for spaces, newlines, modes,
+  and path separators.
+- Native first checkout measures 12.99s for all 209 files, down from 94.93s.
+  Exact target hashes still match `9E777247A92138D514B01D18303B20464A59E345`
+  and `C541B49C71A6384D2B7EEFC448360959CD39EC59`.
+
+An assembler SHA-1 wrapper was prototyped but failed CMS ABI/register-save
+checks. It was removed. The deployed `GITFIN` retains the proven C SHA path.
+
+Target phase total: 9.04 + 21.35 + 12.99 = 43.38 seconds. A final clean
+one-shot clone was not rerun because B now holds the requested repository and
+several reversible `GITOBK`/`GITOB2`/`GITOB3` backup sets. Issue #256 remains
+open for the final end-to-end timing.
+
+Deployed source hashes: `GIT.EXEC` `80284BF7B4030130B04F17AFE220FC14CA60F3C3`,
+`GITWT.EXEC` `EFBA26D7C74A308D2087D4D83F391328DE649F94`,
+`GITPOST.EXEC` `B516CBD0D62B2A82DED2790D0E3AC2C7F4B7C16B`,
+`GITFFAST.EXEC` `C6DFC162AD7B908E5CCF6E258624AAB711BB3B81`,
+`GITFIN.C` `DAF4BF8AC419DA94EF4D30B2DE89CEBAE7CE8D96`,
+`GITWCHK.C` `556CEF89E5085CD55887230C1BDBC7AD8480A108`.

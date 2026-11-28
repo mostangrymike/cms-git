@@ -170,7 +170,10 @@ frame before computing the Git blob OID. M314 reserves runtime command stems
 so cloned `src/GIT*.EXEC` files cannot shadow G. A clean target clone completed
 with all 224 objects and 209 files in 195.68s; corrected checkout alone is
 94.93s, and exact UTF-8/large-file OIDs verify. The full path remains above the
-120-second threshold (#256).  Binary blobs and unsupported tree modes are refused.
+120-second threshold at that checkpoint. M315/M316 later added 64 KiB
+streaming HTTP, direct native PACK import, and native first checkout. Target
+phases now measure 9.04s fetch, 21.35s clean import, and 12.99s checkout; final
+one-shot timing remains #256.  Binary blobs and unsupported tree modes are refused.
 A fresh project minidisk accessed as `A` is a valid
 object disk; the pack, stage, index and installed loose objects share it.
 The pull refuses before import when the selected disk cannot hold about five

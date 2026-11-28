@@ -33,7 +33,7 @@ def load():
         "NATIVE_PROBES_C.json": 8,
         "ASSEMBLE_DECKS.json": 22,
         "LEGACY_HELPERS.json": 14,
-        "RUNTIME_MODULES.json": 61,
+        "RUNTIME_MODULES.json": 62,
     }
     actual = {p.name for p in ARCHIVES.glob("*.json")}
     if actual != {"HISTORICAL_EXEC.json", "LOCAL_SCRATCH.json"}:
@@ -76,7 +76,7 @@ def audit():
     files = load()
     collection = json.loads((ARCHIVES / "HISTORICAL_EXEC.json").read_text(
         encoding="utf-8"))
-    if len(files) != 244:
+    if len(files) != 245:
         raise RuntimeError("Archive count mismatch")
     tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
     paths = {p.decode() for p in tracked.split(b"\0") if p}

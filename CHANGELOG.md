@@ -5,6 +5,12 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Add M315/M316 native fast paths: 64 KiB streaming HTTP PACK writes,
+  direct verified PACK-to-loose-object import, and native first checkout.
+  Pull/clone bypass stage/index/activation on the direct-import path.
+  Target phases measure 9.04s fetch, 21.35s clean import, and 12.99s
+  checkout for 224 objects / 209 files. Final one-shot timing remains
+  issue #256.
 - Add M312–M314: raise the mapped-worktree cap from 50 to 4,096, add exact
   framed workfiles for UTF-8/binary data and long lines, stream/coalesce blob
   conversion, and reserve runtime command stems so cloned `src/GIT*.EXEC`
