@@ -5,6 +5,12 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Add M312–M314: raise the mapped-worktree cap from 50 to 4,096, add exact
+  framed workfiles for UTF-8/binary data and long lines, stream/coalesce blob
+  conversion, and reserve runtime command stems so cloned `src/GIT*.EXEC`
+  files cannot shadow G. A clean B clone completed with 224 objects and 209
+  files; checkout dropped from 791.90s to 94.93s. Exact sample OIDs and
+  `SHOW-REF` pass. The full path remains 195.68s, tracked as defect #256.
 - Add M311: clone now sends the protocol-v0 `deepen 1` request when
   `HAVE` is empty. The inverted condition previously fetched full
   history: the target `main` pack fell from 11,960 objects / 3.99 MB /

@@ -174,9 +174,9 @@ UPD = (ROOT / "src" / "GITUPD.EXEC").read_text()
 WT = (ROOT / "src" / "GITWT.EXEC").read_text()
 VREF = (ROOT / "src" / "GITVREF.EXEC").read_text()
 assert "call readloose toid" in WT
-assert "'PIPE CMS EXEC GIT --FM' objectfm 'PACK-READ' readid '| STEM READOBJ.'" in WT
-assert "readobj.readi='PACK-READ PASS'" in WT
-assert "if readend\\=1 | length(readhex)%2\\=readsize then return 'ERROR'" in WT
+assert "'STATE' readfn 'GITOBJ' objectfm" in WT
+assert "'EXECIO * DISKR' readfn 'GITOBJ' objectfm" in WT
+assert "if readbytes\\=readsize then return 'ERROR'" in WT
 assert "if readtype\\='TREE' then return 'ERROR'" in WT
 assert "if command='CHECK-MERGE' | command='CHECK-MERGE-STACK' then do" in WT
 assert "if command='MERGE-COMMIT' | command='MERGE-COMMIT-STACK' |," in WT
@@ -355,9 +355,9 @@ assert "installed closure incomplete" in FACT
 # longer need a flat one-dot CMS envelope.
 assert "workpathhexmax=1024" in WT
 assert "workdepthmax=32" in WT
-assert "workfilemax=50" in WT
+assert "workfilemax=4096" in WT
 assert "treescanmax=4096" in WT
-# The commit tree scan is wider than the 50-file mapped-worktree cap.
+# The commit tree scan and mapped worktree share the 4,096-path cap.
 assert "if ccount>treescanmax then do" in WT
 assert "treefiles>workfilemax" in WT
 assert "length(pathhex)>60" not in WT
@@ -377,6 +377,8 @@ assert "else if mode='100644' | mode='100755' then do" in WT
 # A natural 8.8 name is preferred; otherwise a stable WT###### GITF name.
 assert "call allocatename cpath.ti" in WT
 assert "call naturalname aah\n if result='ERROR' then return 'ERROR'" in WT
+assert "left(base,3)='GIT'" in WT
+assert "wordpos(base,'ACLEAN CMSCLNK CONV80 M274F5 MKEMPTY')" in WT
 assert "call naturalname aah\n if result\\='ERROR'" not in WT
 assert "candidate='WT'||right(synnext,6,'0')" in WT
 assert "allocft='GITF'" in WT

@@ -290,6 +290,10 @@ jobs:
         run: sh tests/check-canonical-source.sh M260
       - name: Check M311 shallow clone request
         run: sh tests/check-canonical-source.sh M311
+      - name: Check M312/M313 full-tree checkout
+        run: sh tests/check-canonical-source.sh M312
+      - name: Check M314 runtime command shadow guard
+        run: sh tests/check-canonical-source.sh M314
       - name: Check M190 7736-object selective seek closure
         run: python3 tests/test-m203-bounded-batch.py M190S
       - name: Compare M190 indexed seek vs M188 two-pass host

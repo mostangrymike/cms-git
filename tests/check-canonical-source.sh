@@ -2109,13 +2109,13 @@ workfm='A'
 mockmode='@MODE@'
 workpathhexmax=1024
 workdepthmax=32
-workfilemax=50
+workfilemax=4096
 """
 mocks="""
 exit 99
 loadmap:
  if mockmode='loadfail' then return 'ERROR'
- if mockmode='full' then mapcount=50
+ if mockmode='full' then mapcount=4096
  else mapcount=0
  return 'OK'
 findpath:
@@ -2571,12 +2571,12 @@ objectfm='G'
 workfm='A'
 workpathhexmax=1024
 workdepthmax=32
-workfilemax=50
+workfilemax=4096
 """
 mocks="""
 exit 99
 loadmap:
- if mockmode='full' then mapcount=49
+ if mockmode='full' then mapcount=4095
  else if mockmode='savefail' then do
   mapcount=1
   mapfn.1='EXISTING'
@@ -5280,6 +5280,64 @@ if closure.index("if otype\\='TREE' then iterate") > closure.index(
         "'EXECIO * DISKR'"):
     raise SystemExit('M311 closure readback scans blobs before tree gating')
 print('M311 SHALLOW CLONE REQUEST SOURCE GUARDS PASS')
+PY
+)
+exit $?
+fi
+
+# M312/M313: bounded full-tree checkout plus lossless wide/raw workfiles.
+if [ "${1:-}" = "M312" ] || [ "${1:-}" = "M313" ]; then
+(
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+python3 - "$root/src/GITWT.EXEC" "$root/src/GIT.EXEC" <<'PY'
+from pathlib import Path
+import sys
+
+wt = Path(sys.argv[1]).read_text()
+git = Path(sys.argv[2]).read_text()
+for token in ("workfilemax=4096", "treescanmax=4096",
+              "framed=0", "flag='00'", "flag='01'", "65500",
+              "'EXECIO' rec.0 'DISKW' wfn wft wfm '1 (STEM REC. FINIS'",
+              "blobrecords:", "readchunks=0", "readchunk.readchunks=readbuf",
+              "readbuf=readbuf||chunk", "if length(readbuf)>=4096 then do",
+              "allowed=xrange('20'x,'7E'x)||'09'x"):
+    if token not in wt:
+        raise SystemExit(f'M312 checkout guard missing {token!r}')
+loose = wt[wt.index('readloose:\n'):wt.index('splitpath:\n')]
+for token in ("'STATE' readfn 'GITOBJ' objectfm",
+              "'EXECIO * DISKR' readfn 'GITOBJ' objectfm"):
+    if token not in loose:
+        raise SystemExit(f'M313 direct loose reader missing {token!r}')
+if 'PACK-READ' in loose:
+    raise SystemExit('M313 checkout still spawns PACK-READ per object')
+for token in ("framed=0", "first=x2c('00')", "flag=x2c('00')",
+              "flag\\=x2c('01')", "hex=hex||c2x(substr(wline.i,2))"):
+    if token not in git:
+        raise SystemExit(f'M313 framed workfile hash missing {token!r}')
+print('M312/M313 FULL CHECKOUT SOURCE GUARDS PASS')
+PY
+)
+exit $?
+fi
+
+# M314: repository workfiles must not shadow runtime commands on G.
+if [ "${1:-}" = "M314" ]; then
+(
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+python3 - "$root/src/GITWT.EXEC" <<'PY'
+from pathlib import Path
+import sys
+wt = Path(sys.argv[1]).read_text()
+for token in ("left(base,3)='GIT'",
+              "wordpos(base,'ACLEAN CMSCLNK CONV80 M274F5 MKEMPTY')>0",
+              "rn=rec.0", "rec.rn="):
+    if token not in wt:
+        raise SystemExit(f'M314 runtime-name guard missing {token!r}')
+if "rec.rec.0=" in wt:
+    raise SystemExit('M314 recursive REXX stem assignment is invalid')
+print('M314 RUNTIME COMMAND SHADOW GUARD PASS')
 PY
 )
 exit $?

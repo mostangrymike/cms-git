@@ -148,7 +148,8 @@ M311 corrected the clone request: `GITPOST` emits `deepen 1` only when
 `HAVE` is empty.  The previous inverted condition omitted the packet and
 silently requested full history.  Incremental `HAVE` pulls are unchanged.
 The 224-object `main` tip used for the M311 phase measurements exceeds the
-50-file checkout cap, so those measurements prove fetch/import/activation,
+50-file checkout cap then in force, so those measurements proved
+fetch/import/activation,
 not a completed one-shot clone of `main`.
 
 The first pull into the initialized repository is a create: `GITUPD` accepts
@@ -161,9 +162,15 @@ paths, including nested, long and multi-dot paths.  The worktree map stores
 each Git path as uppercase ASCII hex in a `PATH` record, so the path is the
 identity and the CMS file ID is a derived handle.  A natural 8.8 name is used
 when the basename fits; otherwise checkout and pull allocate a stable
-synthetic `WT###### GITF` name.  The mapped worktree is capped at 50 files,
-while pull preflight may scan a commit tree of up to 4096 paths before
-failing closed.  Binary blobs and unsupported tree modes are refused.
+synthetic `WT###### GITF` name.  M312 raised the mapped worktree cap to 4096 files, matching the existing
+4096-path pull-preflight scan bound. The 224-object / 209-file `main` tip is
+therefore eligible for checkout. M313 preserves UTF-8/binary bytes, trailing
+spaces, and long lines in framed variable records; `HASH-WORKFILE` removes the
+frame before computing the Git blob OID. M314 reserves runtime command stems
+so cloned `src/GIT*.EXEC` files cannot shadow G. A clean target clone completed
+with all 224 objects and 209 files in 195.68s; corrected checkout alone is
+94.93s, and exact UTF-8/large-file OIDs verify. The full path remains above the
+120-second threshold (#256).  Binary blobs and unsupported tree modes are refused.
 A fresh project minidisk accessed as `A` is a valid
 object disk; the pack, stage, index and installed loose objects share it.
 The pull refuses before import when the selected disk cannot hold about five

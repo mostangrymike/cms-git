@@ -287,7 +287,7 @@ paths, so names beginning with a dash can be passed unambiguously. CMS behavior
 remains unverified.
 
 M242 adds `GIT ADD -u` and `GIT ADD --update` for all mapped worktree files
-(maximum 50). It hashes every mapped CMS file before updating the stage map
+(maximum 4096 after M312). It hashes every mapped CMS file before updating the stage map
 once; if a mapped CMS file is absent, the command fails without changing the
 map. M248 adds staged deletions, and M256 adds selected update pathspecs. CMS
 behavior remains unverified.
@@ -481,7 +481,10 @@ stage and index files remain available for recovery. The shallow pull path is
 CMS-validated (measured tip-to-tip timings in `docs/M273-SHALLOW-PULL.md`).
 M311 fixes the clone-only `deepen 1` request; the target `main` fetch dropped
 from 11,960 objects / 62.34s to 224 objects / 17.44s, and activation no longer
-re-scans every blob.
+re-scans every blob. M312/M313 raise checkout to 4,096 mapped files and preserve
+wide/raw files in framed records and prevents cloned runtime EXECs from
+shadowing G; a 224-object / 209-file clone completes, with remaining full-path
+performance tracked in issue #256.
 CMS validation on 2026-11-11 covered nested, long and multi-dot mapped paths
 and fast-forward pulls applying mapped updates, additions and removals. The
 new divergent-history merge path has host checks only; it is not CMS-validated.

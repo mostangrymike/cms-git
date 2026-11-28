@@ -17126,3 +17126,82 @@ restored by the gate, while the M311 profiling packs/stages/indexes and
 unreachable loose objects were left in place.
 
 GitHub Actions run `46166070820` for commit `c0c51d8` passed.
+
+## 2026-11-28 — M312/M313 full-tree clone and lossless workfiles
+
+The user explicitly approved erasing B's files while keeping the minidisk,
+then cloning the 224-object `main` tip. The 50-file cap was a mapped-worktree
+limit, not an object limit; `main` contains 209 files.
+
+M312 changes:
+
+- `workfilemax` is now 4096, equal to `treescanmax`.
+- Source-derived M252/M255 fixtures and the M273 clone/pull guard were updated.
+
+M313 changes:
+
+- Ordinary CMS text keeps the existing text path. Files containing UTF-8,
+  binary bytes, trailing spaces, or lines longer than 80 columns use framed
+  variable records. A `00` frame starts a Git line and `01` continues it;
+  `HASH-WORKFILE` removes the framing before authentication.
+- `writework` uses CMS's default variable-record sizing. A target probe
+  confirmed a 100-byte record round-trips without `RECFM`/`LRECL` options.
+- `readloose` reads the loose object directly rather than spawning
+  `EXEC GIT PACK-READ` for every tree/blob. TREE/COMMIT bodies retain the full
+  hex path; BLOB DATA is coalesced into bounded 2 KiB chunks.
+- `blobrecords` makes two linear passes over those chunks: one to choose text
+  versus framed output, and one to emit records. It never builds a whole-blob
+  string or per-line piece array. The 901,046-byte `NOTES.md` conversion moved
+  from 36s to 9s, with 440 chunks instead of 28,158 object records.
+
+Target sequence:
+
+1. B's 441 files were erased individually after `ERASE * * B` was rejected by
+   CMS safety checks. The minidisk was not formatted or released.
+2. The first M313 clone fetched/imported/activated all 224 objects but failed
+   checkout on `M13O_NATIVE_INTERFACE.md`; this exposed the old text-only
+   workfile assumption.
+3. After framed workfiles were deployed, a retry completed all 209 files but
+   took 791.90s. Streaming/coalescing reduced the retry to 195.68s.
+4. A regression in the BLOB-only `readhex` clear condition briefly broke TREE
+   reads; it was corrected and the final retry again completed all 209 files.
+
+Final target state: B holds `main` at
+`34831D58BBEA6E4D47CC990F7183FC7E08C84CF9`, all 224 objects, all 209 mapped
+workfiles, and `PULLNX01`/`PULLIX01` retained. `GITWT.EXEC` hash is
+`1049E91AD2A7DC4185B387B247964CA1A48EEC2A`; `GIT.EXEC` hash is
+`8E01A3724A4908D564A2648357F1DA0580BCEAB2`. Prior G copies remain as
+`GITWT M312BK/M313BK/M313B2/M313B3/M313B4 G` and `GIT M313BK G`.
+
+The full path is still above the project's 120-second threshold. Issue #256
+records the remaining checkout/framing performance defect; a native workfile
+materializer is the likely next step and would require separate RECOMP
+approval. No cleanup was performed after the successful clone.
+
+### M314 runtime-name isolation and exact-frame correction
+
+The first full checkout exposed two additional defects:
+
+1. Cloned `src/GIT.EXEC`/`src/GITWT.EXEC` workfiles used natural CMS names on B
+   and shadowed the deployed runtime once B was accessed. `naturalname` now
+   reserves every `GIT*` stem plus `ACLEAN`, `CMSCLNK`, `CONV80`, `M274F5`, and
+   `MKEMPTY`; those paths receive synthetic `WT###### GITF` names.
+2. The new stream writer used `rec.rec.0=...`. REXX does not recursively
+   expand compound-variable tails, so this created `REC.REC.0` and left
+   `REC.1`, `REC.2`, ... at their default variable-name values. The writer now
+   uses a simple numeric `rn` index. This was pinned by the M314 guard.
+
+After repairing B's map/workfiles, checkout completed in 94.93s. Exact target
+checks passed:
+
+- `GIT --FM B SHOW-REF` resolves `main` at
+  `34831D58BBEA6E4D47CC990F7183FC7E08C84CF9`.
+- `GIT EXEC B` and `GITWT EXEC B` are absent.
+- `M13O_NATIVE_INTERFACE.md` hashes to
+  `9E777247A92138D514B01D18303B20464A59E345`.
+- The 901,046-byte `NOTES.md` hashes to
+  `C541B49C71A6384D2B7EEFC448360959CD39EC59`.
+
+Final `GITWT.EXEC` hash is
+`5BC5ADCBEFF772D401A0F894AF60534E40A8D1CE`. The runtime-shadow defect is
+tracked as issue #257; the remaining full-path performance defect is #256.

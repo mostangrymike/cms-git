@@ -30,6 +30,7 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 | `reset --hard` | Narrow | `RESET` is path-only (M245). |
 | `restore` | Narrow | Staged-content alias (M246). |
 | `diff` with content | Narrow | M309 emits bounded LCS-aligned `-`/`+` records, with old/new OIDs, for index or worktree diffs; name-only remains opt-in. No unified hunk headers, context lines, binary diffs, or final-newline-only reporting; ceilings are 2,048 records and 65,536 LCS cells per side. Host-proven only. |
+| Full-tree checkout | Narrow | M312–M314 support 4,096 mapped files, exact framed wide/raw workfiles, and runtime-name isolation; a 224-object / 209-file clone completes with 94.93s checkout. The 195.68s full path remains above the 120-second threshold ([#256](https://github.com/mostangrymike/cms-git/issues/256)). |
 | `blame` | Missing | — |
 | `.gitignore` semantics | Missing | Untracked status is opt-in (M298). |
 | Untracked files in default `status` | Narrow | Opt-in only (M298). |

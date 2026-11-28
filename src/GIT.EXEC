@@ -2799,11 +2799,37 @@ if command = 'HASH-WORKFILE' |,
       exit rc
    end
    hex = ''
-   do i = 1 to wline.0
-      text = strip(wline.i,'T')
-      call toasciihex text
-      if i > 1 then hex = hex || '0A'
-      hex = hex || result
+   framed=0
+   if wline.0>0 then do
+    first=left(wline.1,1)
+    if first=x2c('00') | first=x2c('01') then framed=1
+   end
+   if framed then do
+    inrecord=0
+    do i=1 to wline.0
+     flag=left(wline.i,1)
+     if flag\=x2c('00') & flag\=x2c('01') then do
+      say 'GIT: invalid framed workfile record'
+      exit 8
+     end
+     if flag=x2c('00') then do
+      if inrecord then hex=hex||'0A'
+      inrecord=1
+     end
+     else if inrecord=0 then do
+      say 'GIT: framed workfile continuation without start'
+      exit 8
+     end
+     hex=hex||c2x(substr(wline.i,2))
+    end
+   end
+   else do
+    do i = 1 to wline.0
+     text = strip(wline.i,'T')
+     call toasciihex text
+     if i > 1 then hex = hex || '0A'
+     hex = hex || result
+    end
    end
    if final = '1' then hex = hex || '0A'
    call hashstored 'BLOB', hex
