@@ -17261,3 +17261,12 @@ Deployed source hashes: `GIT.EXEC` `80284BF7B4030130B04F17AFE220FC14CA60F3C3`,
 `GITWCHK.C` `925ECB570DF786A3390A4302ADD52206E99B7E8A`.
 
 GitHub Actions run `46187343727` for commit `5206781` passed.
+
+Final clean one-shot verification: after explicitly erasing all 1,117 B files
+individually, `GIT --FM B CLONE https://github.com/mostangrymike/cms-git-push-test.git
+B 192.168.200.1 8443 main` completed in 45.83s. It installed 224 objects,
+checked out 209 files, created `main` at
+`34831D58BBEA6E4D47CC990F7183FC7E08C84CF9`, and retained `PULLNX01`.
+`GIT EXEC B` and `GITWT EXEC B` are absent. Exact hashes match
+`9E777247A92138D514B01D18303B20464A59E345` and
+`C541B49C71A6384D2B7EEFC448360959CD39EC59`. Issue #256 is closed.

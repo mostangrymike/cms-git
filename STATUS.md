@@ -12,7 +12,7 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
 | Latest commit | M315/M316 streaming HTTP, direct native import, and native checkout; see `git log -1 --oneline` |
 | Build | native `GITFIN` and `GITWCHK` MODULEs built on CMS |
 | Host CI | full local gate (161 commands) and GitHub Actions run `46187343727` pass |
-| CMS target | fetch 9.04s, clean native import 21.35s, native checkout 12.99s; B holds 224 objects / 209 files with exact sample OIDs; final one-shot timing pending (#256) |
+| CMS target | clean full clone 45.83s on B: 224 objects / 209 files, exact sample OIDs, no runtime shadows; #256 closed |
 
 ## What is proven
 
@@ -67,8 +67,8 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
   bypass stage/index/activation on this path. Target fetch is 9.04s;
   clean 224-object import is 21.35s. M316 adds `GITWCHK`, a native first
   checkout that writes the existing GITWORK map and framed workfiles in
-  12.99s for 209 files. Measured phases total 43.38s; a final clean
-  one-shot clone remains issue #256.
+  12.99s for 209 files. Final clean one-shot clone completed in 45.83s with
+  all 224 objects and 209 files; issue #256 is closed.
 - M314 prevents cloned workfiles from shadowing runtime commands. Natural
   names beginning `GIT` and the reserved support stems are allocated as
   synthetic `WT###### GITF` files. B no longer contains `GIT EXEC B` or
@@ -166,9 +166,9 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
   but wide/raw CMS workfiles display frame bytes rather than ordinary text.
   Target round-trip hashes match `9E777247A92138D514B01D18303B20464A59E345`
   (`M13O_NATIVE_INTERFACE.md`) and `C541B49C71A6384D2B7EEFC448360959CD39EC59`
-  (`NOTES.md`). Native phase measurements total 43.38s, but the final clean
-  one-shot clone has not been rerun, so issue #256 stays open. B holds the
-  requested `main` clone; no cleanup was performed.
+  (`NOTES.md`). The final clean one-shot clone completed in 45.83s, below the
+  120-second threshold. B holds the requested `main` clone; no cleanup was
+  performed after the run.
 - M310 is narrow: the shallow boundary is inferred from the first absent
   parent, because the client does not persist a Git shallow file. A
   corrupted or pruned ancestor therefore ends the log the same way a real
