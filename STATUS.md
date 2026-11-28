@@ -11,7 +11,7 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
 | Latest milestone | **M314** — full-tree clone without runtime command shadowing |
 | Latest commit | M312–M314 full-tree checkout, exact framed workfiles, and runtime-name isolation; see `git log -1 --oneline` |
 | Build | no package build; host checks only |
-| Host CI | full local gate and GitHub Actions verification pending for M312/M313 |
+| Host CI | full local gate (157 commands) and GitHub Actions run `46176892117` pass |
 | CMS target | B holds 224 objects / 209 files at `34831D58BBEA6E4D47CC990F7183FC7E08C84CF9`; `GITWT` M314 hash `5BC5ADCBEFF772D401A0F894AF60534E40A8D1CE`; checkout 94.93s, exact sample OIDs verified, no runtime shadows; full path 195.68s (#256) |
 
 ## What is proven

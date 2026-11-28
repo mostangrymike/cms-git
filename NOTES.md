@@ -17205,3 +17205,7 @@ checks passed:
 Final `GITWT.EXEC` hash is
 `5BC5ADCBEFF772D401A0F894AF60534E40A8D1CE`. The runtime-shadow defect is
 tracked as issue #257; the remaining full-path performance defect is #256.
+
+GitHub Actions run `46176892117` for commit `96ead4d` passed. Issue #257 was
+closed after target verification; issue #256 remains open for the full-path
+120-second performance defect.
