@@ -26,10 +26,10 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 | `cherry-pick` | Narrow | M307 replays a verified single-parent commit onto the current branch through the M301–M305 three-way merge stack and applies it with `MERGE-HEAD`. Root/merge commits, conflicts, add/add, delete/modify, and structural adds/deletes/mode changes fail closed; message defaults to `Cherry pick <oid>` with `-m` override. Host-proven only. |
 | `rebase` | Missing | — |
 | `revert` | Missing | — |
-| `stash` / `stash pop` | Narrow | M308 saves a single snapshot of tracked workfiles in a `GITSTASH` sidecar and pops it through the verified cherry-pick replay. No untracked files, staged additions, deletions, structural changes, or multiple slots; at most 16 mapped paths. Host-proven only. |
+| `stash` / `stash pop` | Narrow | M308 saves a single snapshot of tracked workfiles in a `GITSTASH` sidecar and pops it through the verified cherry-pick replay. No untracked files, staged additions, deletions, structural changes, or multiple slots; at most 16 mapped paths. CMS-tested. |
 | `reset --hard` | Narrow | `RESET` is path-only (M245). |
 | `restore` | Narrow | Staged-content alias (M246). |
-| `diff` with content | Narrow | M309 emits bounded LCS-aligned `-`/`+` records, with old/new OIDs, for index or worktree diffs; name-only remains opt-in. No unified hunk headers, context lines, binary diffs, or final-newline-only reporting; ceilings are 2,048 records and 65,536 LCS cells per side. Host-proven only. |
+| `diff` with content | Narrow | M309 emits bounded LCS-aligned `-`/`+` records, with old/new OIDs, for index or worktree diffs; name-only remains opt-in. No unified hunk headers, context lines, binary diffs, or final-newline-only reporting; ceilings are 2,048 records and 65,536 LCS cells per side. CMS-tested. |
 | Full-tree checkout | Narrow | M312–M316 support 4,096 mapped files, exact framed wide/raw workfiles, runtime-name isolation, direct native import, and native first checkout. Final clean one-shot clone completes in 45.83s; [#256](https://github.com/mostangrymike/cms-git/issues/256) is closed. |
 | `blame` | Missing | — |
 | `.gitignore` semantics | Missing | Untracked status is opt-in (M298). |
@@ -40,7 +40,7 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 
 | Item | Status | Notes |
 |---|---|---|
-| Binary workfiles | Missing | CMS text only; fail closed. |
+| Binary workfiles | Narrow | M313 preserves exact bytes in framed records; wide/raw files display frame bytes rather than ordinary CMS text. |
 | Nested paths outside hex PATH map | Narrow | 6g hex `PATH` map only. |
 
 | Submodules / Gitlinks | Missing | Counted, never dereferenced. |
@@ -69,8 +69,8 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 
 ## 6. CI and tests — [#217](https://github.com/mostangrymike/cms-git/issues/217)
 
-- The full local M306 selector/focused gate and GitHub Actions run
-  `46079543515` pass. Keep the full Python host-test set and C selectors green.
+- The full local 161-command gate and GitHub Actions run `46187343727` pass.
+  Keep the full Python host-test set and C selectors green.
 - `native-stage.yml` is one ~200-step sequential job; splitting it remains work.
 - Tests are source guards + synthetic fixtures, not behavioural differentials
   against reference `git`.
@@ -78,7 +78,7 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 
 ## Suggested order
 
-1. cherry-pick / rebase / stash / content diff (#213). M307 cherry-pick landed narrow; rebase, stash, content diff, revert, and blame remain.
+1. History editing (#213). Cherry-pick, stash, and content diff landed narrow; rebase, revert, and blame remain.
 2. Credential hardening + push parity (#216).
 3. Deep-history strategy + fsck (#215).
 4. CI split + behavioural tests (#217).
