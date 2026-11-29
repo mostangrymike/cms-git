@@ -11,7 +11,7 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
 | Latest milestone | **M322** — CI split and reference-Git STATUS differential |
 | Latest commit | M317–M322 host implementation; see `git log -1 --oneline` |
 | Build | native `GITFIN` MODULE rebuilt on CMS with `SWEEP`/`PACKCHECK`; `GITWCHK` MODULE unchanged |
-| Host CI | 175-command local gate passes; Actions runs `46208992428`, `46288671035`, `46292528657` pass |
+| Host CI | 175-command local gate passes; Actions runs `46208992428`, `46288671035`, `46292528657`, `46317883456` pass |
 | CMS target | LOG/DIFF/FSCK/BLAME qualified on G and B; `RESET --hard` qualified on G; recorded shallow root and fail-closed boundary verified on B |
 
 ## What is proven

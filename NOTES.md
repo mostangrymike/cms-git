@@ -17388,3 +17388,5 @@ the sidecar with a wrong OID produced RC 8 and the explicit unmarked-parent
 diagnostic; the correct sidecar was restored. The 175-command local gate
 passed in 381.1 seconds. The cold raw-PACK reader and `--unshallow` remain
 follow-up work.
+
+GitHub Actions run `46317883456` for commit `253fa9b` passed all six jobs.
