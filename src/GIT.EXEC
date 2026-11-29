@@ -4103,7 +4103,7 @@ rebaselist: procedure expose objectfm rblist.
    end
    return rblcount
 
-resolvestart: procedure expose rs.
+resolvestart: procedure expose rs. objectfm
    parse arg wanted
    if wanted='HEAD' then return 'HEAD'
    direct=translate(wanted)

@@ -27,11 +27,14 @@ for token in ("translate(resetarg1)='--HARD'", "'RESET-HEAD'",
     assert token in ROUTER, token
 for token in ("resetmode=1", "if oldoid=newoid & resetmode=0",
               "if createmode=0 & resetmode=0", "'CHECK-RESET'",
-              "'APPLY-RESET'", "say pullkind branch oldoid newoid"):
+              "'APPLY-RESET'", "say pullkind branch oldoid newoid",
+              "GITUPD: new commit is unavailable"):
     assert token in UPDATER, token
 for token in ("if pullhard=1 then do", "call readmergestate",
               "if pullhard=0 then do", "if pullhard=1 | newoid.ni\\=mapbase.pi"):
     assert token in PREFLIGHT, token
+assert "resolvestart: procedure expose rs. objectfm" in GIT
+assert "if mapcount>0 then workfm=mapfm.1" in WT
 for source in (ROUTER, UPDATER, PREFLIGHT, PATHINDEX):
     for line in source.splitlines():
         assert len(line) <= 80, line

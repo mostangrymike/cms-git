@@ -12,7 +12,7 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
 | Latest commit | M317–M322 host implementation; see `git log -1 --oneline` |
 | Build | native `GITFIN` MODULE rebuilt on CMS with `SWEEP`/`PACKCHECK`; `GITWCHK` MODULE unchanged |
 | Host CI | 174-command local gate and Actions runs `46208992428`, `46288671035` pass; all six split jobs succeed |
-| CMS target | LOG formats, revision DIFF/stat, FSCK, and BLAME qualified on G and B; prior clean B clone remains 45.83s with 224 objects / 209 files |
+| CMS target | LOG/DIFF/FSCK/BLAME qualified on G and B; `RESET --hard` qualified on G; REVERT fail-closed and REBASE no-op qualified on G; clean B clone remains 45.83s |
 
 ## What is proven
 
@@ -62,6 +62,10 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
   mode merge `9F700C5C54E9AF5C99F40AAB1C2BDA4B3A2A2B71` and structural merge
   `CD2B4DB6AF4022F6193D28D98D7A62406D605B17`; both merge trees and the final
   restored state were verified.
+- On 2026-11-29 CMS target runs qualified `RESET --hard` on G (7.17s to
+  `HEAD~1`, 7.19s back), `REVERT` fail-closed on structural changes, and
+  `REBASE` no-op plus no-state `--abort`. Refs, map, and all mapped workfiles
+  on G and B were restored from `M323BK` backups afterward.
 - On 2026-11-29 CMS target runs qualified M317 `LOG --oneline`, `--graph`,
   and combined mode (fastest 26.76s), M318 `DIFF`/`--stat`/`--name-only`
   (6.27–6.64s), M320 `FSCK` on G (1,624 loose objects, 26 PACKs, 17 refs,
@@ -177,8 +181,9 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
 
 ## What is not proven
 
-- `RESET --hard`, `REVERT`, `REBASE`, and M321 transport commands remain
-  host/CI-proven; no mutable or networked CMS target run has qualified them.
+- Successful `REVERT` and multi-commit `REBASE` replay remain host/CI-proven;
+  only fail-closed/no-op paths were exercised on CMS. M321 transport commands
+  remain host/CI-proven; no networked CMS target run has qualified them.
 - M319 `BLAME` on G is fail-closed with `GITWT: blame cannot read ancestor path`
   when an ancestor blob is packed-only; a full loose-history path was not
   available on that disk. M216 native TLS and encrypted credentials remain a

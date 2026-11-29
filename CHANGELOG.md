@@ -5,6 +5,11 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Fix three CMS-target defects in M319: inherit the mapped workfile filemode
+  for new files during hard reset, report unavailable reset target commits,
+  and expose `objectfm` through `resolvestart` so branch-name revision
+  resolution works. Target reset, fail-closed revert, and rebase no-op/no-state
+  paths were exercised on G with full ref/map/workfile backups and restore.
 - Fix four CMS-target defects in M317/M319/M320: accept resolved OIDs for LOG
   format commands, compare subject bytes numerically under EBCDIC, parse
   padded LISTFILE filemodes and short PACK names, add the missing `validref`

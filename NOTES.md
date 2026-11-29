@@ -17338,3 +17338,28 @@ fail; it now emits `GITWT: blame cannot read ancestor path` before failing
 closed. The 174-command host gate was rerun after every fix and passed in
 380.5 seconds. GitHub Actions run `46288671035` for commit `dd3b9f4` passed
 all six split jobs.
+
+## 2026-11-29 — mutable-command target qualification
+
+Before any mutation, `M323BK` backups were made of `GITREF2`, `GITWORK`, and
+`GITMETA` plus all eight mapped workfiles on G and all 209 mapped workfiles on
+B. Every ref, map, and workfile was restored from those backups afterward; no
+cleanup, RELEASE, or extent change was performed.
+
+`RESET --hard HEAD~1` initially failed on G. The pull transaction wrote new
+workfiles to `workfm` (A when the repository is on G), while the existing map
+held the workfiles on G. `GITWT` now inherits `workfm` from `mapfm.1` when a
+map exists; reset to `HEAD~1` then completed in 7.17s and reset back in 7.19s.
+
+`REVERT` of a commit with structural add/delete changes failed closed on G with
+`GIT REVERT: conflicts or structural changes are not supported`; successful
+revert remains host-proven. `GIT REBASE main` on main reported `Already up to
+date` and `GIT REBASE --abort` with no state reported `no valid rebase to
+abort`; multi-commit replay was not exercised on target.
+
+Two more host-invisible defects were fixed. `GITUPD` silently exited 8 when a
+reset target commit was unavailable; it now reports `new commit is unavailable`.
+`resolvestart` did not expose `objectfm`, so nested `queryref` built a literal
+`--FM OBJECTFM` command and `GIT LOG <branch>` and `GIT REBASE <branch>` failed;
+the PROCEDURE now exposes `objectfm`. The 174-command host gate was rerun and
+passed in 383.1 seconds.
