@@ -1,7 +1,7 @@
 # Status
 
 **Canonical current-state file for `cms-git`.** If any other document
-disagrees with this page, this page wins. Last updated 2026-11-28.
+disagrees with this page, this page wins. Last updated 2026-11-29.
 
 ## Right now
 
@@ -10,9 +10,9 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
 | Branch | `main` |
 | Latest milestone | **M322** — CI split and reference-Git STATUS differential |
 | Latest commit | M317–M322 host implementation; see `git log -1 --oneline` |
-| Build | native `GITFIN` and `GITWCHK` MODULEs built on CMS; new FSCK modes await target rebuild |
+| Build | native `GITFIN` MODULE rebuilt on CMS with `SWEEP`/`PACKCHECK`; `GITWCHK` MODULE unchanged |
 | Host CI | 174-command local gate and GitHub Actions run `46208992428` pass; all six split jobs succeed |
-| CMS target | M317–M322 not target-qualified; prior clean B clone remains 45.83s with 224 objects / 209 files |
+| CMS target | LOG formats, revision DIFF/stat, FSCK, and BLAME qualified on G and B; prior clean B clone remains 45.83s with 224 objects / 209 files |
 
 ## What is proven
 
@@ -62,6 +62,12 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
   mode merge `9F700C5C54E9AF5C99F40AAB1C2BDA4B3A2A2B71` and structural merge
   `CD2B4DB6AF4022F6193D28D98D7A62406D605B17`; both merge trees and the final
   restored state were verified.
+- On 2026-11-29 CMS target runs qualified M317 `LOG --oneline`, `--graph`,
+  and combined mode (fastest 26.76s), M318 `DIFF`/`--stat`/`--name-only`
+  (6.27–6.64s), M320 `FSCK` on G (1,624 loose objects, 26 PACKs, 17 refs,
+  63.90s) and B (224 objects, one PACK, two refs, 41.52s), and M319 `BLAME`
+  on B with an explicit shallow boundary. Target runs exposed and fixed four
+  host-invisible defects documented in `NOTES.md`.
 - M322 splits the workflow into five independent jobs behind `staging` and
   adds a reference-Git STATUS porcelain differential. All prior commands remain.
 - M321 adds force-with-lease, remote branch/tag deletion, one/all-remote fetch,
@@ -171,8 +177,12 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
 
 ## What is not proven
 
-- M317–M322 are host/CI-proven only. No new CMS target run has qualified these
-  commands. `GITFIN` must be rebuilt before target `SWEEP`/`PACKCHECK` use.
+- `RESET --hard`, `REVERT`, `REBASE`, and M321 transport commands remain
+  host/CI-proven; no mutable or networked CMS target run has qualified them.
+- M319 `BLAME` on G is fail-closed with `GITWT: blame cannot read ancestor path`
+  when an ancestor blob is packed-only; a full loose-history path was not
+  available on that disk. M216 native TLS and encrypted credentials remain a
+  documented gap.
 - Host/CI success is **not** CMS target proof. Do not describe a milestone as
   target-proven unless a real CMS run is recorded.
 - M312/M313 are narrow: the framed representation preserves exact Git bytes

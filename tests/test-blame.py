@@ -24,7 +24,8 @@ VALID = section(WT, "validtext:\n", "bytepos:\n")
 ROUTER = section(GIT, "if command = 'BLAME' then do", "if command = 'RESET' then do")
 for token in ("bl_totalcells+bl_cells>262144", "bl_step=1 to 64",
               "blame does not follow merge commits", "BLAME SHALLOW BOUNDARY",
-              "bl_finalprov.bl_dest=bl_prov.bl_i"):
+              "bl_finalprov.bl_dest=bl_prov.bl_i",
+              "blame cannot read ancestor path"):
     assert token in BLOCK, token
 for source in (BLOCK, LCS, BODY, VALID, ROUTER):
     for line in source.splitlines():

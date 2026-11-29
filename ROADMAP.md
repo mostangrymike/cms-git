@@ -82,15 +82,15 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 
 | Item | Status | Notes |
 |---|---|---|
-| `LOG --oneline` | Narrow | M317 emits an 8-character OID plus verified subject over the bounded loose first-parent walk. |
-| `LOG --graph` | Narrow | M317 renders deterministic commit lanes from verified all-parent topology. Native sealed-generation fallback and full Git lane art remain unsupported. |
+| `LOG --oneline` | Target-qualified | M317 emits an 8-character OID plus verified subject over the bounded loose first-parent walk. CMS G run: 26.76s for three commits. |
+| `LOG --graph` | Target-qualified | M317 renders deterministic commit lanes from verified all-parent topology. CMS G run: 28.32s for four commits. Native sealed-generation fallback and full Git lane art remain unsupported. |
 
 ## 8. Revision DIFF — [#219](https://github.com/mostangrymike/cms-git/issues/219)
 
 | Item | Status | Notes |
 |---|---|---|
-| Revision-to-revision DIFF | Narrow | M318 compares authenticated loose trees without reading the worktree, including `HEAD~1`, name-only, content, and mode-only changes. |
-| `DIFF --stat` | Narrow | M318 reports bounded LCS insertions/deletions, binary/oversize markers, and a summary. No Git bar graph. |
+| Revision-to-revision DIFF | Target-qualified | M318 compares authenticated loose trees without reading the worktree, including `HEAD~1`, name-only, content, and mode-only changes. CMS G runs: 6.27–6.64s. |
+| `DIFF --stat` | Target-qualified | M318 reports bounded LCS insertions/deletions, binary/oversize markers, and a summary. CMS G run: 6.64s. No Git bar graph. |
 
 ## Suggested order
 

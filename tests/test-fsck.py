@@ -14,10 +14,13 @@ BLOCK = GIT[GIT.index(START):GIT.index(END, GIT.index(START))]
 for token in ("LISTFILE * GITOBJ", "LISTFILE * PACK", "GITFFAST SWEEP",
               "GITFFAST PACKCHECK", "VERIFY-OBJECT", "FSCK PASS"):
     assert token in BLOCK, token
+assert "validref:\n procedure" in GIT
 for token in ("GITFIN SWEEP", "GITFIN PACKCHECK", "OIDIN", "PACKIN"):
     assert token in FAST, token
-for token in ("sweep_loose", "verify_loose_file", "FAST PACK CHECK PASS"):
+for token in ("sweep_loose", "verify_loose_file", "FAST PACK CHECK PASS",
+              "loose_object_size", "realloc"):
     assert token in FIN, token
+assert "malloc((size_t)OBJMAXSZ)" not in FIN
 for line in BLOCK.splitlines():
     assert len(line) <= 80, line
 
@@ -45,13 +48,13 @@ stubs = """
 listloose:
  if badlist=1 then queue 'BAD GITOBJ B'
  else do
-  queue 'AAAAAAAA GITOBJ B'
-  queue 'BBBBBBBB GITOBJ B'
+  queue 'AAAAAAAA GITOBJ   B1'
+  queue 'BBBBBBBB GITOBJ   B1'
  end
  rc=0
  return 'OK'
 listpacks:
- queue 'PACK0001 PACK B'
+ queue 'M304PK PACK   B1'
  rc=0
  return 'OK'
 liststate:
@@ -106,7 +109,7 @@ rc, output = run(program)
 assert rc == 0, output
 assert output[0].startswith("FSCK LIST FSCK"), output
 assert output[1:] == [
-    "SWEEP", "PACK PACK0001", "FSCK LOOSE OBJECTS VERIFIED 2",
+    "SWEEP", "PACK M304PK", "FSCK LOOSE OBJECTS VERIFIED 2",
     "FSCK PACKS VERIFIED 1", "FSCK REFS VERIFIED 1", "FSCK PASS",
 ], output
 

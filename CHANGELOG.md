@@ -5,6 +5,12 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Fix four CMS-target defects in M317/M319/M320: accept resolved OIDs for LOG
+  format commands, compare subject bytes numerically under EBCDIC, parse
+  padded LISTFILE filemodes and short PACK names, add the missing `validref`
+  PROCEDURE, grow the FSCK body buffer on demand, and report unreadable BLAME
+  ancestors. Target FSCK passes on G and B; LOG formats and revision DIFF pass
+  on G; BLAME passes on B.
 - Add M322 CI split: five independent source/worktree/Python/docs/native jobs
   feed the existing `staging` aggregate. Add a reference-Git STATUS porcelain
   differential covering staged, unstaged, deleted, added, clean, and pathspec

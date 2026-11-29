@@ -406,16 +406,26 @@ static int verify_loose_file(FILE *f,const char *want,int *typeout,
   return ok;
 }
 
+static int loose_object_size(FILE *f,unsigned long *size) {
+  char line[192],oid[41],typeword[8],extra;
+  int fields;
+  if(!linein(f,line,sizeof line)) return 0;
+  if(sscanf(line,"OID %40s %c",oid,&extra)!=1) return 0;
+  if(!linein(f,line,sizeof line)) return 0;
+  if(sscanf(line,"TYPE %7s %c",typeword,&extra)!=1) return 0;
+  if(!linein(f,line,sizeof line)) return 0;
+  fields=sscanf(line,"SIZE %lu %c",size,&extra);
+  return fields==1&&*size<=OBJMAXSZ;
+}
+
 static int sweep_loose(char fm) {
   FILE *list,*obj;
-  unsigned char *body;
+  unsigned char *body=NULL,*grown;
   char line[128],oid[41],path[96];
-  unsigned long counts[5]={0,0,0,0,0},total=0,size;
+  unsigned long counts[5]={0,0,0,0,0},total=0,size,bodycap=0;
   int type,ok=0;
   list=fopen("dd:OIDIN","r");
   if(!list) { perror("OIDIN"); return 8; }
-  body=(unsigned char *)malloc((size_t)OBJMAXSZ);
-  if(!body) { fclose(list); puts("FSCK BODY ALLOC FAIL"); return 8; }
   while(linein(list,line,sizeof line)) {
     {
       unsigned long li;
@@ -432,6 +442,18 @@ static int sweep_loose(char fm) {
     }
     obj=fopen(path,"r");
     if(!obj) { printf("FSCK OBJECT MISSING %s\n",oid); goto done; }
+    if(!loose_object_size(obj,&size)) {
+      fclose(obj); printf("FSCK OBJECT FAIL %s\n",oid); goto done;
+    }
+    if(size>bodycap) {
+      grown=(unsigned char *)realloc(body,(size_t)(size?size:1));
+      if(!grown) {
+       fclose(obj); puts("FSCK BODY ALLOC FAIL"); goto done;
+      }
+      body=grown;
+      bodycap=size;
+    }
+    rewind(obj);
     if(!verify_loose_file(obj,oid,&type,&size,body)) {
       fclose(obj); printf("FSCK OBJECT FAIL %s\n",oid); goto done;
     }

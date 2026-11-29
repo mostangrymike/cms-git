@@ -17301,5 +17301,39 @@ M322 splits CI into five jobs and adds a reference-Git STATUS porcelain v1
 differential. The local gate passed 174 commands in 375.7 seconds. Three
 GNU/Linux filesystem guards were not run on macOS and remain covered by Ubuntu
 Actions. GitHub Actions run `46208992428` for commit `fd77286` passed all six
-jobs. No M317–M322 command has been target-qualified yet; CMS FTP staging is
-blocked by the unavailable host `192.168.200.1` alias.
+jobs. The first CMS staging attempt failed because FTP GET refuses to replace
+an existing file; erasing the A-disk target first resolved staging. The host
+alias was reachable via `utun6`.
+
+## 2026-11-29 — CMS target qualification of M317–M322
+
+Runtime EXECs on A/G and a rebuilt `GITFIN MODULE` were replaced only after
+`M322BK` copies of every touched EXEC and MODULE were created on A/G. No
+cleanup, RELEASE, or extent change was performed.
+
+`GIT LOG --oneline -3`, `--graph -4`, and combined `-4` ran on the G repository
+in 26.76s, 28.32s, and 29.52s. Four target-only defects were found and fixed:
+
+1. `directinput` in `GITVREF.EXEC` rejected `LOGONELINE`, `LOGGRAPH`, and
+   `LOGBOTH` when GIT passed a resolved OID, so every format command failed
+   with `ref not found refs/tags/<oid>`.
+2. Subject byte filtering compared hex pairs as strings. CMS EBCDIC collation
+   put digits after letters, so bytes `70`–`79` and `7F` became `?`. The
+   filter now uses `x2d` and numeric bounds.
+3. `GIT FSCK` compared the whole `LISTFILE` filemode column. CMS returns a
+   padded value such as `  B1`, and PACK filenames may be 1–8 characters.
+   FSCK now strips the column and accepts any valid PACK filename. FSCK also
+   called `validref`, which existed only in `GITVREF.EXEC`; the routine was
+   copied into `GIT.EXEC` as a private PROCEDURE.
+4. `GITFIN` sweep allocated a fixed 16 MiB body buffer. CMS abended with a
+   protection exception on an 81,825-byte blob. The sweep now reads SIZE first
+   and grows an exact-size buffer with `realloc`.
+
+`GIT FSCK` passed on G (1,624 loose objects, 26 PACKs, 17 refs, 63.90s) and on
+B via `--FM B` (224 objects, one PACK, two refs, 41.52s). `GIT DIFF HEAD~1
+HEAD`, `GIT DIFF --stat HEAD~1 HEAD`, and `--name-only HEAD~2 HEAD` passed on G
+in 6.56s, 6.64s, and 6.27s. `GIT BLAME` on B produced line provenance with a
+shallow boundary. On G, an ancestor blob available only in a PACK made BLAME
+fail; it now emits `GITWT: blame cannot read ancestor path` before failing
+closed. The 174-command host gate was rerun after every fix and passed in
+380.5 seconds.

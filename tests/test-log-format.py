@@ -17,6 +17,11 @@ def section(start, end):
 TRAVERSAL = section("tryloosefmt:\n", "/* Render bounded commit lanes")
 GRAPH = section("emitfmtgraph:\n", "trylooselog:\n")
 PARSE = section("parsecommit:\n", "/* Emit the COMMIT metadata")
+DIRECT = section("directinput:\n", "readparents:\n")
+for fmt in ("LOGONELINE", "LOGGRAPH", "LOGBOTH"):
+    assert f"c='{fmt}'" in DIRECT, fmt
+assert "pc_val=x2d(pc_byte)" in PARSE
+assert "pc_byte>='20'" not in PARSE
 PROBE = (" 'SET CMSTYPE HT'\n 'STATE' lf_probe 'GITOBJ' lf_fm\n"
          " lf_rc=rc\n 'SET CMSTYPE RT'\n")
 assert PROBE in TRAVERSAL

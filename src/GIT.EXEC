@@ -999,9 +999,9 @@ if command = 'FSCK' then do
       parse var fsrecord fsfn fsft fsfm
       fsfn=translate(fsfn)
       fsft=translate(fsft)
-      fsfm=translate(fsfm)
+      fsfm=strip(translate(fsfm))
       if length(fsfn)\=8 | verify(fsfn,'0123456789ABCDEF')\=0 |,
-         fsft\='GITOBJ' | fsfm\=objectfm then do
+         fsft\='GITOBJ' | left(fsfm,1)\=objectfm then do
          do while queued()>0
             pull fsdiscard
          end
@@ -1051,8 +1051,10 @@ if command = 'FSCK' then do
       parse var fsrecord fsfn fsft fsfm
       fsfn=translate(fsfn)
       fsft=translate(fsft)
-      fsfm=translate(fsfm)
-      if length(fsfn)\=8 | fsft\='PACK' | fsfm\=objectfm then do
+      fsfm=strip(translate(fsfm))
+      if length(fsfn)<1 | length(fsfn)>8 |,
+         verify(fsfn,'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@$#')\=0 |,
+         fsft\='PACK' | left(fsfm,1)\=objectfm then do
          do while queued()>0
             pull fsdiscard
          end
@@ -3858,6 +3860,63 @@ initrefs:
    if rc\=0 | initial.0\=2 | initial.1\='REF2 1' |,
       initial.2\=('HEAD refs/heads/'||ibranch) then return 'ERROR'
    return 'OK'
+
+validref:
+ procedure
+ /* Private vars: this routine is a PROCEDURE, so NAME cannot clobber
+    a caller variable with the same name. */
+ parse arg vr
+ if length(vr)>35 then return 'ERROR'
+ if left(vr,11)='refs/heads/' then do
+  name=substr(vr,12)
+  refchars='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+  refchars=refchars||'0123456789._/-'
+  if name='' | verify(name,refchars)\=0 |,
+     pos('//',name)>0 | pos('..',name)>0 |,
+     left(name,1)='/' | right(name,1)='/' then return 'ERROR'
+  do vi=1 to words(translate(name,' ','/'))
+   part=word(translate(name,' ','/'),vi)
+   if part='' | part='.' | part='..' | left(part,1)='.' |,
+      right(part,1)='.' | right(part,5)='.lock' then return 'ERROR'
+  end
+  return 'OK'
+ end
+ else if left(vr,13)='refs/remotes/' then do
+  vrname=substr(vr,14)
+  vrslash=pos('/',vrname)
+  if vrslash<2 then return 'ERROR'
+  vrremote=left(vrname,vrslash-1)
+  vrbranch=substr(vrname,vrslash+1)
+  remotechars='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+  remotechars=remotechars||'0123456789._-'
+  if length(vrremote)>16 | verify(vrremote,remotechars)\=0 |,
+     vrremote='.' | vrremote='..' | pos('..',vrremote)>0 |,
+     left(vrremote,1)='.' | right(vrremote,1)='.' then return 'ERROR'
+  refchars='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+  refchars=refchars||'0123456789._/-'
+  if vrbranch='' | verify(vrbranch,refchars)\=0 |,
+     pos('//',vrbranch)>0 | pos('..',vrbranch)>0 |,
+     left(vrbranch,1)='/' | right(vrbranch,1)='/' then return 'ERROR'
+  do vrvi=1 to words(translate(vrbranch,' ','/'))
+   vrpart=word(translate(vrbranch,' ','/'),vrvi)
+   if vrpart='' | vrpart='.' | vrpart='..' | left(vrpart,1)='.' |,
+      right(vrpart,1)='.' | right(vrpart,5)='.lock' then return 'ERROR'
+  end
+  return 'OK'
+ end
+ else if left(vr,10)='refs/tags/' then vrname=substr(vr,11)
+ else return 'ERROR'
+ refchars='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+ refchars=refchars||'0123456789._/-'
+ if vrname='' | verify(vrname,refchars)\=0 | pos('//',vrname)>0 |,
+    pos('..',vrname)>0 | left(vrname,1)='/' | right(vrname,1)='/' |,
+    right(vrname,1)='.' | right(vrname,5)='.lock' then return 'ERROR'
+ do vrvi=1 to words(translate(vrname,' ','/'))
+  vrpart=word(translate(vrname,' ','/'),vrvi)
+  if left(vrpart,1)='.' | right(vrpart,1)='.' |,
+     right(vrpart,5)='.lock' then return 'ERROR'
+ end
+ return 'OK'
 
 validtag: procedure
    parse arg vt, mode
