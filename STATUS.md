@@ -8,11 +8,11 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
 | Field | Value |
 |---|---|
 | Branch | `main` |
-| Latest milestone | **M316** — native direct import and first checkout |
-| Latest commit | M315/M316 streaming HTTP, direct native import, and native checkout; see `git log -1 --oneline` |
-| Build | native `GITFIN` and `GITWCHK` MODULEs built on CMS |
-| Host CI | full local gate (161 commands) and GitHub Actions run `46187343727` pass |
-| CMS target | clean full clone 45.83s on B: 224 objects / 209 files, exact sample OIDs, no runtime shadows; #256 closed |
+| Latest milestone | **M322** — CI split and reference-Git STATUS differential |
+| Latest commit | M317–M322 host implementation; see `git log -1 --oneline` |
+| Build | native `GITFIN` and `GITWCHK` MODULEs built on CMS; new FSCK modes await target rebuild |
+| Host CI | 174-command local gate passes; three GNU/Linux filesystem guards remain Actions-only on macOS |
+| CMS target | M317–M322 not target-qualified; prior clean B clone remains 45.83s with 224 objects / 209 files |
 
 ## What is proven
 
@@ -62,6 +62,17 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
   mode merge `9F700C5C54E9AF5C99F40AAB1C2BDA4B3A2A2B71` and structural merge
   `CD2B4DB6AF4022F6193D28D98D7A62406D605B17`; both merge trees and the final
   restored state were verified.
+- M322 splits the workflow into five independent jobs behind `staging` and
+  adds a reference-Git STATUS porcelain differential. All prior commands remain.
+- M321 adds force-with-lease, remote branch/tag deletion, one/all-remote fetch,
+  tracking-ref prune, exact ref acceptance, and expanded credential guidance.
+- M320 adds native loose/PACK rehashing and REF2 checks through `GIT FSCK`.
+  `docs/M320-OBJECT-STORE.md` measures 14,204 reachable objects: 288,404 loose
+  4 KiB blocks versus 1,431 raw-PACK blocks.
+- M319 adds bounded `RESET --hard`, `REVERT`, `BLAME`, and non-interactive
+  `REBASE` with durable abort state and rollback.
+- M318 adds revision-to-revision DIFF, `HEAD~N`, and bounded LCS `--stat`.
+- M317 adds `LOG --oneline`, `--graph`, combined mode, and bare `-N`.
 - M315 streams HTTP into PACK records with 64 KiB reads and adds
   `GITFIN`, a native verified PACK-to-loose-object importer. Pull/clone
   bypass stage/index/activation on this path. Target fetch is 9.04s;
@@ -160,6 +171,8 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
 
 ## What is not proven
 
+- M317–M322 are host/CI-proven only. No new CMS target run has qualified these
+  commands. `GITFIN` must be rebuilt before target `SWEEP`/`PACKCHECK` use.
 - Host/CI success is **not** CMS target proof. Do not describe a milestone as
   target-proven unless a real CMS run is recorded.
 - M312/M313 are narrow: the framed representation preserves exact Git bytes

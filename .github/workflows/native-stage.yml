@@ -19,11 +19,11 @@ on:
       - '.github/workflows/native-stage.yml'
 
 jobs:
-  staging:
+  source-guards:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      # Consolidated source archive must contain all independently counted bundles.
       - name: Restore and verify archived CMS source
         run: |
           python3 -m py_compile scripts/restore-cms-exec.py
@@ -34,6 +34,10 @@ jobs:
         run: python3 -O scripts/restore-ph-wrappers.py CHECK
       - name: Restore historical native tree wrappers
         run: python3 scripts/restore-ph-wrappers.py ALL
+      - name: Install Regina REXX syntax checker
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes regina-rexx
       - name: Test CP-to-Hercules read-only minidisk correlation
         run: bash tests/check-canonical-source.sh MAP
       - name: Test read-only Hercules config inventory
@@ -50,6 +54,171 @@ jobs:
         run: sh tests/check-canonical-source.sh VREF
       - name: Check compact CMS target gate source
         run: sh tests/check-canonical-source.sh M155
+      - name: Guard M206 explicit-object compatibility dispatch
+        run: sh tests/check-canonical-source.sh M206BRIDGE
+      - name: Guard EXEC dispatch against interleaved subroutine labels
+        run: sh tests/check-canonical-source.sh DISPATCH
+      - name: Check M283 REF2 read-only ref command routing
+        run: sh tests/check-canonical-source.sh M283
+      - name: Check M210 REF2 tag listing and wildcard fixtures
+        run: sh tests/check-canonical-source.sh M210
+      - name: Check M213 REF2 ref-name validator parity
+        run: sh tests/check-canonical-source.sh M213
+      - name: Check M215 REF2 revision resolution
+        run: sh tests/check-canonical-source.sh M215
+      - name: Check M216 REF2 tag ordering
+        run: sh tests/check-canonical-source.sh M216
+      - name: Check M217 modern REF2 branch porcelain
+        run: sh tests/check-canonical-source.sh M217
+      - name: Check M218 guarded REF2 branch switching
+        run: sh tests/check-canonical-source.sh M218
+      - name: Check M219 mapped worktree switch preflight
+        run: sh tests/check-canonical-source.sh M219
+      - name: Check M220 create-and-switch branch flow
+        run: sh tests/check-canonical-source.sh M220
+      - name: Check M221 switch start-point resolution
+        run: sh tests/check-canonical-source.sh M221
+      - name: Check M222 CAS branch rename
+        run: sh tests/check-canonical-source.sh M222
+      - name: Check M223 strict branch ref validation parity
+        run: sh tests/check-canonical-source.sh M223
+      - name: Check M224 branch command operand guards
+        run: sh tests/check-canonical-source.sh M224
+      - name: Check M225 tag command operand guards
+        run: sh tests/check-canonical-source.sh M225
+      - name: Check M226 tag start-point resolution
+        run: sh tests/check-canonical-source.sh M226
+      - name: Check M227 branch listing order
+        run: sh tests/check-canonical-source.sh M227
+      - name: Check M228 current branch output
+        run: sh tests/check-canonical-source.sh M228
+      - name: Check M229 filtered branch listing
+        run: sh tests/check-canonical-source.sh M229
+      - name: Check M230 branch start-point resolution
+        run: sh tests/check-canonical-source.sh M230
+      - name: Check M231 checkout branch aliases
+        run: sh tests/check-canonical-source.sh M231
+      - name: Check M232 legacy checkout fallback
+        run: sh tests/check-canonical-source.sh M232
+      - name: Check M233 tag delete compare-and-swap
+        run: sh tests/check-canonical-source.sh M233
+      - name: Check M234 branch delete compare-and-swap
+        run: sh tests/check-canonical-source.sh M234
+      - name: Check M235 bounded GIT LOG porcelain
+        run: sh tests/check-canonical-source.sh M235
+      - name: Check M236 verified GIT SHOW porcelain
+        run: sh tests/check-canonical-source.sh M236
+      - name: Check M237 exact GIT LOG max-count semantics
+        run: sh tests/check-canonical-source.sh M237
+      - name: Check M238 tag force update CAS resolution
+        run: sh tests/check-canonical-source.sh M238
+      - name: Check M297 annotated tag objects and peeling
+        run: sh tests/check-canonical-source.sh M297
+      - name: Check M260 loose-store GIT LOG fallback
+        run: sh tests/check-canonical-source.sh M260
+      - name: Check M311 shallow clone request
+        run: sh tests/check-canonical-source.sh M311
+      - name: Check M312/M313 full-tree checkout
+        run: sh tests/check-canonical-source.sh M312
+      - name: Check M314 runtime command shadow guard
+        run: sh tests/check-canonical-source.sh M314
+      - name: Check M315 streaming HTTP store
+        run: sh tests/check-canonical-source.sh M315
+      - name: Check M316 native first checkout
+        run: sh tests/check-canonical-source.sh M316
+      - name: Test CMS source inventory against duplicate and collision fixtures
+        run: sh tests/check-canonical-source.sh LIVEPLANFIX
+      - name: Inventory all CMS source consolidation candidates without deletion
+        run: |
+          python3 scripts/restore-cms-exec.py LIVEPLAN > cms-source-inventory.txt
+          cat cms-source-inventory.txt
+      - name: Preserve source inventory for consolidation review
+        uses: actions/upload-artifact@v4
+        with:
+          name: cms-source-inventory
+          path: cms-source-inventory.txt
+          if-no-files-found: error
+          retention-days: 30
+      - name: Check combined compact M157 target gate
+        run: sh tests/check-canonical-source.sh M157
+      - name: Reject native-text Git object headers in CMS C source
+        run: sh tests/check-canonical-source.sh
+  source-guards-worktree:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore and verify archived CMS source
+        run: |
+          python3 -m py_compile scripts/restore-cms-exec.py
+          python3 scripts/restore-cms-exec.py MISSING
+      - name: Install Regina REXX syntax checker
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes regina-rexx
+      - name: Check M239 multi-path mapped worktree add
+        run: sh tests/check-canonical-source.sh M239
+      - name: Check M240 short-history GIT LOG completion
+        run: sh tests/check-canonical-source.sh M240
+      - name: Check M241 GIT ADD option separator
+        run: sh tests/check-canonical-source.sh M241
+      - name: Check M242 tracked worktree update staging
+        run: sh tests/check-canonical-source.sh M242
+      - name: Check M243 short porcelain status
+        run: sh tests/check-canonical-source.sh M243
+      - name: Check M244 mapped name-only diff
+        run: sh tests/check-canonical-source.sh M244
+      - name: Check M245 path-only reset
+        run: sh tests/check-canonical-source.sh M245
+      - name: Check M246 restore staged alias
+        run: sh tests/check-canonical-source.sh M246
+      - name: Check M247 status branch output
+        run: sh tests/check-canonical-source.sh M247
+      - name: Check M248 staged deletion state
+        run: sh tests/check-canonical-source.sh M248
+      - name: Check M249 deletion commit tree rewrite
+        run: sh tests/check-canonical-source.sh M249
+      - name: Check M250 deletion map acceptance
+        run: sh tests/check-canonical-source.sh M250
+      - name: Check M251 current-branch commit command
+        run: sh tests/check-canonical-source.sh M251
+      - name: Check M252 staged new-file map entries
+        run: sh tests/check-canonical-source.sh M252
+      - name: Check M253 root-level new-file commits
+        run: sh tests/check-canonical-source.sh M253
+      - name: Check M254 nested new-file commits
+        run: sh tests/check-canonical-source.sh M254
+      - name: Check M255 batched new-file additions
+        run: sh tests/check-canonical-source.sh M255
+      - name: Check M256 selected update pathspecs
+        run: sh tests/check-canonical-source.sh M256
+      - name: Check M257 wildcard mapped pathspecs
+        run: sh tests/check-canonical-source.sh M257
+      - name: Check M258 selected status pathspecs
+        run: sh tests/check-canonical-source.sh M258
+      - name: Check M259 worktree restore from staged content
+        run: sh tests/check-canonical-source.sh M259
+      - name: Check M298 opt-in untracked status
+        run: sh tests/check-canonical-source.sh M298
+      - name: Check M299 verified pack reader
+        run: sh tests/check-canonical-source.sh M299
+      - name: Check M301 local branch merge
+        run: sh tests/check-canonical-source.sh M301
+  python-host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore and verify archived CMS source
+        run: |
+          python3 -m py_compile scripts/restore-cms-exec.py
+          python3 scripts/restore-cms-exec.py MISSING
+      - name: Restore historical native tree wrappers
+        run: python3 scripts/restore-ph-wrappers.py ALL
+      - name: Install Regina REXX syntax checker
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes regina-rexx
       - name: Check M156 authenticated presence duration
         run: python3 tests/test-m203-bounded-batch.py PHIST M156
       - name: Check M157 authenticated current presence age
@@ -150,12 +319,6 @@ jobs:
         run: python3 tests/test-m203-bounded-batch.py M205
       - name: Check M206/M207 up to 128 independently SHA-authenticated bands
         run: python3 tests/test-m203-bounded-batch.py M206
-      - name: Guard M206 explicit-object compatibility dispatch
-        run: sh tests/check-canonical-source.sh M206BRIDGE
-      - name: Install Regina REXX syntax checker
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes regina-rexx
       - name: Test M280 host Git pack builder
         run: python3 tests/test-m280-pack.py
       - name: Test M274 host loose-object installer
@@ -164,112 +327,6 @@ jobs:
         run: python3 tests/test-m281-m282-push-gc.py
       - name: Test M273 and M274 clone/pull source guards
         run: python3 tests/test-m273-clone-pull.py
-      - name: Guard EXEC dispatch against interleaved subroutine labels
-        run: sh tests/check-canonical-source.sh DISPATCH
-      - name: Check M283 REF2 read-only ref command routing
-        run: sh tests/check-canonical-source.sh M283
-      - name: Check M210 REF2 tag listing and wildcard fixtures
-        run: sh tests/check-canonical-source.sh M210
-      - name: Check M213 REF2 ref-name validator parity
-        run: sh tests/check-canonical-source.sh M213
-      - name: Check M215 REF2 revision resolution
-        run: sh tests/check-canonical-source.sh M215
-      - name: Check M216 REF2 tag ordering
-        run: sh tests/check-canonical-source.sh M216
-      - name: Check M217 modern REF2 branch porcelain
-        run: sh tests/check-canonical-source.sh M217
-      - name: Check M218 guarded REF2 branch switching
-        run: sh tests/check-canonical-source.sh M218
-      - name: Check M219 mapped worktree switch preflight
-        run: sh tests/check-canonical-source.sh M219
-      - name: Check M220 create-and-switch branch flow
-        run: sh tests/check-canonical-source.sh M220
-      - name: Check M221 switch start-point resolution
-        run: sh tests/check-canonical-source.sh M221
-      - name: Check M222 CAS branch rename
-        run: sh tests/check-canonical-source.sh M222
-      - name: Check M223 strict branch ref validation parity
-        run: sh tests/check-canonical-source.sh M223
-      - name: Check M224 branch command operand guards
-        run: sh tests/check-canonical-source.sh M224
-      - name: Check M225 tag command operand guards
-        run: sh tests/check-canonical-source.sh M225
-      - name: Check M226 tag start-point resolution
-        run: sh tests/check-canonical-source.sh M226
-      - name: Check M227 branch listing order
-        run: sh tests/check-canonical-source.sh M227
-      - name: Check M228 current branch output
-        run: sh tests/check-canonical-source.sh M228
-      - name: Check M229 filtered branch listing
-        run: sh tests/check-canonical-source.sh M229
-      - name: Check M230 branch start-point resolution
-        run: sh tests/check-canonical-source.sh M230
-      - name: Check M231 checkout branch aliases
-        run: sh tests/check-canonical-source.sh M231
-      - name: Check M232 legacy checkout fallback
-        run: sh tests/check-canonical-source.sh M232
-      - name: Check M233 tag delete compare-and-swap
-        run: sh tests/check-canonical-source.sh M233
-      - name: Check M234 branch delete compare-and-swap
-        run: sh tests/check-canonical-source.sh M234
-      - name: Check M235 bounded GIT LOG porcelain
-        run: sh tests/check-canonical-source.sh M235
-      - name: Check M236 verified GIT SHOW porcelain
-        run: sh tests/check-canonical-source.sh M236
-      - name: Check M237 exact GIT LOG max-count semantics
-        run: sh tests/check-canonical-source.sh M237
-      - name: Check M238 tag force update CAS resolution
-        run: sh tests/check-canonical-source.sh M238
-      - name: Check M297 annotated tag objects and peeling
-        run: sh tests/check-canonical-source.sh M297
-      - name: Check M239 multi-path mapped worktree add
-        run: sh tests/check-canonical-source.sh M239
-      - name: Check M240 short-history GIT LOG completion
-        run: sh tests/check-canonical-source.sh M240
-      - name: Check M241 GIT ADD option separator
-        run: sh tests/check-canonical-source.sh M241
-      - name: Check M242 tracked worktree update staging
-        run: sh tests/check-canonical-source.sh M242
-      - name: Check M243 short porcelain status
-        run: sh tests/check-canonical-source.sh M243
-      - name: Check M244 mapped name-only diff
-        run: sh tests/check-canonical-source.sh M244
-      - name: Check M245 path-only reset
-        run: sh tests/check-canonical-source.sh M245
-      - name: Check M246 restore staged alias
-        run: sh tests/check-canonical-source.sh M246
-      - name: Check M247 status branch output
-        run: sh tests/check-canonical-source.sh M247
-      - name: Check M248 staged deletion state
-        run: sh tests/check-canonical-source.sh M248
-      - name: Check M249 deletion commit tree rewrite
-        run: sh tests/check-canonical-source.sh M249
-      - name: Check M250 deletion map acceptance
-        run: sh tests/check-canonical-source.sh M250
-      - name: Check M251 current-branch commit command
-        run: sh tests/check-canonical-source.sh M251
-      - name: Check M252 staged new-file map entries
-        run: sh tests/check-canonical-source.sh M252
-      - name: Check M253 root-level new-file commits
-        run: sh tests/check-canonical-source.sh M253
-      - name: Check M254 nested new-file commits
-        run: sh tests/check-canonical-source.sh M254
-      - name: Check M255 batched new-file additions
-        run: sh tests/check-canonical-source.sh M255
-      - name: Check M256 selected update pathspecs
-        run: sh tests/check-canonical-source.sh M256
-      - name: Check M257 wildcard mapped pathspecs
-        run: sh tests/check-canonical-source.sh M257
-      - name: Check M258 selected status pathspecs
-        run: sh tests/check-canonical-source.sh M258
-      - name: Check M259 worktree restore from staged content
-        run: sh tests/check-canonical-source.sh M259
-      - name: Check M298 opt-in untracked status
-        run: sh tests/check-canonical-source.sh M298
-      - name: Check M299 verified pack reader
-        run: sh tests/check-canonical-source.sh M299
-      - name: Check M301 local branch merge
-        run: sh tests/check-canonical-source.sh M301
       - name: Check M302 merge conflict lifecycle
         run: python3 tests/test-m302-merge-conflicts.py
       - name: Check M303 record-level three-way merge
@@ -286,20 +343,12 @@ jobs:
         run: python3 tests/test-m308-stash.py
       - name: Check M309 bounded content diff
         run: python3 tests/test-m309-content-diff.py
-      - name: Check M260 loose-store GIT LOG fallback
-        run: sh tests/check-canonical-source.sh M260
-      - name: Check M311 shallow clone request
-        run: sh tests/check-canonical-source.sh M311
-      - name: Check M312/M313 full-tree checkout
-        run: sh tests/check-canonical-source.sh M312
-      - name: Check M314 runtime command shadow guard
-        run: sh tests/check-canonical-source.sh M314
-      - name: Check M315 streaming HTTP store
-        run: sh tests/check-canonical-source.sh M315
+      - name: Test LOG oneline and graph formats
+        run: python3 tests/test-log-format.py
+      - name: Test revision diff and statistics
+        run: python3 tests/test-revision-diff.py
       - name: Test M315 direct native import
         run: python3 tests/test-m315-fast-import.py
-      - name: Check M316 native first checkout
-        run: sh tests/check-canonical-source.sh M316
       - name: Test M316 native first checkout
         run: python3 tests/test-m316-native-checkout.py
       - name: Check M190 7736-object selective seek closure
@@ -320,6 +369,41 @@ jobs:
         run: python3 tests/test-m203-bounded-batch.py BENCH M185
       - name: Compare M181 M182 M183 skipped-body host timings
         run: python3 tests/test-m203-bounded-batch.py BENCH M184
+      - name: Audit all tracked live CMS source dependencies
+        run: python3 scripts/restore-cms-exec.py LIVEDEPS
+      - name: Audit archived CMS EXEC references without modifying sources
+        run: python3 scripts/restore-cms-exec.py AUDIT
+      - name: Check CMS A cleanup exact allowlist
+        run: python3 tests/test-m203-bounded-batch.py ACLEAN
+      - name: Test reset hard transaction
+        run: python3 tests/test-reset-hard.py
+      - name: Test revert replay
+        run: python3 tests/test-revert.py
+      - name: Test blame provenance
+        run: python3 tests/test-blame.py
+      - name: Test non-interactive rebase
+        run: python3 tests/test-rebase.py
+      - name: Test FSCK orchestration
+        run: python3 tests/test-fsck.py
+      - name: Test push lease and deletion
+        run: python3 tests/test-push-lease-delete.py
+      - name: Test multi-remote fetch and prune
+        run: python3 tests/test-fetch-multi.py
+      - name: Compare STATUS with reference Git
+        run: python3 tests/test-status-differential.py
+  docs-workflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore and verify archived CMS source
+        run: |
+          python3 -m py_compile scripts/restore-cms-exec.py
+          python3 scripts/restore-cms-exec.py MISSING
+      - name: Install Regina REXX syntax checker
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes regina-rexx
       - name: Cross-check permanent CMS data disk safety runbook
         run: python3 tests/test-m203-bounded-batch.py M173R
       - name: Check read-only VMUDQ 6.3 source and fixed record model
@@ -336,31 +420,13 @@ jobs:
         run: sh tests/check-canonical-source.sh WORKFLOW
       - name: Verify watched paths under optimized Python
         run: PYTHONOPTIMIZE=1 sh tests/check-canonical-source.sh WORKFLOW
-      - name: Audit all tracked live CMS source dependencies
-        run: python3 scripts/restore-cms-exec.py LIVEDEPS
-      - name: Test CMS source inventory against duplicate and collision fixtures
-        run: sh tests/check-canonical-source.sh LIVEPLANFIX
-      - name: Inventory all CMS source consolidation candidates without deletion
-        run: |
-          python3 scripts/restore-cms-exec.py LIVEPLAN > cms-source-inventory.txt
-          cat cms-source-inventory.txt
-      - name: Preserve source inventory for consolidation review
-        uses: actions/upload-artifact@v4
-        with:
-          name: cms-source-inventory
-          path: cms-source-inventory.txt
-          if-no-files-found: error
-          retention-days: 30
-      - name: Audit archived CMS EXEC references without modifying sources
-        run: python3 scripts/restore-cms-exec.py AUDIT
-      - name: Check CMS A cleanup exact allowlist
-        run: python3 tests/test-m203-bounded-batch.py ACLEAN
-      - name: Check combined compact M157 target gate
-        run: sh tests/check-canonical-source.sh M157
       - name: Check neutral compiler EXEC source and F-disk setup
         run: sh tests/check-canonical-source.sh CMSCLNK
-      - name: Reject native-text Git object headers in CMS C source
-        run: sh tests/check-canonical-source.sh
+  native-c89:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
       - name: Compile and fuzz interrupted writes in native C89 selector
         run: python3 tests/test-m203-bounded-batch.py SELECTOR
       - name: Check full 64-KiB binary CATHEX output and verified fallback
@@ -369,3 +435,8 @@ jobs:
         run: python3 tests/test-m203-bounded-batch.py NTREE
       - name: Compile and test staging, OID index and native REF PACK on host
         run: sh tests/check-canonical-source.sh NATIVE
+  staging:
+    runs-on: ubuntu-latest
+    needs: [source-guards, source-guards-worktree, python-host, docs-workflow, native-c89]
+    steps:
+      - run: echo "all host jobs passed"

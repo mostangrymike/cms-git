@@ -436,60 +436,70 @@ end
 
 /* Bounded porcelain LOG over the verified REF2 revision resolver. */
 if command = 'LOG' then do
-   parse var rest logarg1 logarg2 logarg3 logarg4
-   logdepth='16'
-   logstart='HEAD'
-   logopt=translate(logarg1)
-   if logopt='-N' | logopt='--MAX-COUNT' then do
-      if logarg2='' | logarg4\='' then do
-         say 'Usage: GIT LOG [-n|--max-count count] [revision]'
-         exit 4
-      end
-      logdepth=logarg2
-      if logarg3\='' then logstart=logarg3
-   end
-   else if left(logopt,12)='--MAX-COUNT=' then do
-      if logarg3\='' | logarg4\='' then do
-         say 'Usage: GIT LOG [-n|--max-count count] [revision]'
-         exit 4
-      end
-      logdepth=substr(logarg1,13)
-      if logarg2\='' then logstart=logarg2
-   end
-   else if left(logopt,2)='-N' & logopt\='-N' then do
-      if logarg3\='' | logarg4\='' then do
-         say 'Usage: GIT LOG [-n|--max-count count] [revision]'
-         exit 4
-      end
-      logdepth=substr(logarg1,3)
-      if logarg2\='' then logstart=logarg2
-   end
-   else if logarg1\='' then do
-      if logarg2\='' | logarg3\='' | logarg4\='' then do
-         say 'Usage: GIT LOG [-n|--max-count count] [revision]'
-         exit 4
-      end
-      logstart=logarg1
-   end
-   if logdepth='' | length(logdepth)>2 |,
-      verify(logdepth,'0123456789')\=0 then do
-      say 'GIT: log count must be between 0 and 16'
-      exit 4
-   end
-   if logdepth+0<0 | logdepth+0>16 then do
-      say 'GIT: log count must be between 0 and 16'
-      exit 4
-   end
-   call resolvetagtarget logstart
-   logoid=result
-   if logoid='ERROR' then do
-      say 'GIT: cannot resolve log revision' logstart
-      exit 8
-   end
-   if logdepth+0=0 then exit 0
-   backenddepth=logdepth-1
-   address command 'EXEC GITVREF --FM' objectfm 'LOG' logoid backenddepth
-   exit rc
+    logdepth='16'
+    logstart='HEAD'
+    logstartset=0
+    logoneline=0
+    loggraph=0
+    logi=1
+    do while logi<=words(rest)
+       logarg=word(rest,logi)
+       logopt=translate(logarg)
+       if logopt='--ONELINE' then logoneline=1
+       else if logopt='--GRAPH' then loggraph=1
+       else if logopt='-N' | logopt='--MAX-COUNT' then do
+          logi=logi+1
+          if logi>words(rest) then do
+             say 'Usage: GIT LOG [--oneline] [--graph] [-n count] [revision]'
+             exit 4
+          end
+          logdepth=word(rest,logi)
+       end
+       else if left(logopt,12)='--MAX-COUNT=' then,
+          logdepth=substr(logarg,13)
+       else if left(logopt,2)='-N' & logopt\='-N' then,
+          logdepth=substr(logarg,3)
+       else if left(logopt,1)='-' & length(logopt)>1 &,
+          verify(substr(logopt,2),'0123456789')=0 then,
+          logdepth=substr(logarg,2)
+       else if left(logarg,1)='-' then do
+          say 'Usage: GIT LOG [--oneline] [--graph] [-n count] [revision]'
+          exit 4
+       end
+       else if logstartset then do
+          say 'Usage: GIT LOG [--oneline] [--graph] [-n count] [revision]'
+          exit 4
+       end
+       else do
+          logstart=logarg
+          logstartset=1
+       end
+       logi=logi+1
+    end
+    if logdepth='' | length(logdepth)>2 |,
+       verify(logdepth,'0123456789')\=0 then do
+       say 'GIT: log count must be between 0 and 16'
+       exit 4
+    end
+    if logdepth+0<0 | logdepth+0>16 then do
+       say 'GIT: log count must be between 0 and 16'
+       exit 4
+    end
+    call resolvetagtarget logstart
+    logoid=result
+    if logoid='ERROR' then do
+       say 'GIT: cannot resolve log revision' logstart
+       exit 8
+    end
+    if logdepth+0=0 then exit 0
+    backenddepth=logdepth-1
+    if logoneline & loggraph then,
+       logfmt='LOGBOTH'
+    else if logoneline then logfmt='LOGONELINE'
+    else if loggraph then logfmt='LOGGRAPH'
+    else logfmt='LOG'
+    address command 'EXEC GITVREF --FM' objectfm logfmt logoid backenddepth
+    exit rc
 end
 
 /* Resolve a revision before exposing the full-object SHOW reader. */
@@ -965,6 +975,152 @@ if command = 'IMPORT-OBJECT' then do
    call gitimport rest
    exit result
 end
+if command = 'FSCK' then do
+   if strip(rest)\='' then do
+      say 'Usage: GIT FSCK'
+      exit 4
+   end
+   'SET CMSTYPE HT'
+   'LISTFILE * GITOBJ' objectfm '(STACK'
+   fslistrc=rc
+   fscount=queued()
+   'SET CMSTYPE RT'
+   if fslistrc\=0 | fscount>100000 then do
+      do while queued()>0
+         pull fsdiscard
+      end
+      say 'GIT FSCK: cannot enumerate loose objects'
+      exit 8
+   end
+   drop fsobject.
+   fsobject.0=fscount
+   do fsi=1 to fscount
+      pull fsrecord
+      parse var fsrecord fsfn fsft fsfm
+      fsfn=translate(fsfn)
+      fsft=translate(fsft)
+      fsfm=translate(fsfm)
+      if length(fsfn)\=8 | verify(fsfn,'0123456789ABCDEF')\=0 |,
+         fsft\='GITOBJ' | fsfm\=objectfm then do
+         do while queued()>0
+            pull fsdiscard
+         end
+         say 'GIT FSCK: invalid loose-object inventory record'
+         exit 8
+      end
+      fsobject.fsi=fsfn
+   end
+   fsserial=right(time('S'),3,'0')
+   fslistfn='FSCK'||fsserial
+   do fstry=1 to 1000
+      'STATE' fslistfn 'LIST' objectfm
+      if rc=28 then leave
+      if rc\=0 then exit 8
+      fsserial=fsserial+1
+      if fsserial>999 then fsserial=0
+      fslistfn='FSCK'||right(fsserial,3,'0')
+   end
+   'STATE' fslistfn 'LIST' objectfm
+   if rc\=28 then do
+      say 'GIT FSCK: cannot allocate a unique list file'
+      exit 8
+   end
+   'EXECIO' fscount 'DISKW' fslistfn 'LIST' objectfm,
+      '1 (STEM FSOBJECT. FINIS'
+   if rc\=0 then do
+      say 'GIT FSCK: cannot write object inventory'
+      exit 8
+   end
+   say 'FSCK LIST' fslistfn
+   'EXEC GITFFAST SWEEP' objectfm fslistfn
+   if rc\=0 then exit 8
+   'SET CMSTYPE HT'
+   'LISTFILE * PACK' objectfm '(STACK'
+   fspackrc=rc
+   fspackcount=queued()
+   'SET CMSTYPE RT'
+   if fspackrc\=0 | fspackcount>100000 then do
+      do while queued()>0
+         pull fsdiscard
+      end
+      say 'GIT FSCK: cannot enumerate PACK files'
+      exit 8
+   end
+   do fsi=1 to fspackcount
+      pull fsrecord
+      parse var fsrecord fsfn fsft fsfm
+      fsfn=translate(fsfn)
+      fsft=translate(fsft)
+      fsfm=translate(fsfm)
+      if length(fsfn)\=8 | fsft\='PACK' | fsfm\=objectfm then do
+         do while queued()>0
+            pull fsdiscard
+         end
+         say 'GIT FSCK: invalid PACK inventory record'
+         exit 8
+      end
+      'EXEC GITFFAST PACKCHECK' objectfm fsfn
+      if rc\=0 then exit 8
+   end
+   drop fsrefs.
+   fsrefs.0=0
+   'EXECIO * DISKR GITREF2 REPO' objectfm '1 (STEM FSREFS. FINIS'
+   if rc\=0 | fsrefs.0<2 | fsrefs.1\='REF2 1' then do
+      say 'GIT FSCK: cannot read REF2'
+      exit 8
+   end
+   fsfoundhead=0
+   fsfoundrefs=0
+   do fsi=2 to fsrefs.0
+      fsaction=word(fsrefs.fsi,1)
+      if fsaction='HEAD' then do
+         if words(fsrefs.fsi)\=2 | fsfoundhead\=0 then do
+            say 'GIT FSCK: malformed symbolic HEAD'
+            exit 8
+         end
+         call validref word(fsrefs.fsi,2)
+         if result\='OK' | left(word(fsrefs.fsi,2),11)\='refs/heads/' then,
+            exit 8
+         fsfoundhead=1
+      end
+      else if fsaction='REF' then do
+         if words(fsrefs.fsi)\=3 then do
+            say 'GIT FSCK: malformed ref record'
+            exit 8
+         end
+         call validref word(fsrefs.fsi,2)
+         if result\='OK' then exit 8
+         fsoid=translate(word(fsrefs.fsi,3))
+         if length(fsoid)\=40 | verify(fsoid,'0123456789ABCDEF')\=0 then,
+            exit 8
+         drop fsverify.
+         fsverify.0=0
+         fsvcmd='EXEC GIT --FM' objectfm 'VERIFY-OBJECT' fsoid
+         'PIPE CMS' fsvcmd '| STEM FSVERIFY.'
+         if rc\=0 | fsverify.0\=1 |,
+            strip(fsverify.1)\=fsoid 'OK' then do
+            say 'GIT FSCK: ref target verification failed',
+                word(fsrefs.fsi,2)
+            exit 8
+         end
+         fsfoundrefs=fsfoundrefs+1
+      end
+      else do
+         say 'GIT FSCK: unknown REF2 record'
+         exit 8
+      end
+   end
+   if fsfoundhead\=1 then do
+      say 'GIT FSCK: symbolic HEAD is missing'
+      exit 8
+   end
+   say 'FSCK LOOSE OBJECTS VERIFIED' fscount
+   say 'FSCK PACKS VERIFIED' fspackcount
+   say 'FSCK REFS VERIFIED' fsfoundrefs
+   say 'FSCK PASS'
+   exit 0
+end
+
 if command = 'FETCH-DISCOVER' then do
    'EXEC GITFETCH --FM' objectfm 'DISCOVER' rest
    exit rc
@@ -1235,28 +1391,30 @@ if command='MERGE' then do
    say 'MERGE COMPLETE' mrgarg mrgold mrgcommit mrgbase
    exit 0
 end
-/* M307: replay one single-parent commit onto the current branch. */
-if command='CHERRY-PICK' then do
+/* Replay one single-parent commit onto the current branch. */
+if command='CHERRY-PICK' | command='REVERT' then do
+   replayname=command
+   cpusage='Usage: GIT '||replayname||' <commit-id> [-m message]'
    parse var rest cpoid cprest
    cpoid=translate(strip(cpoid))
    if cpoid='' then do
-      say 'Usage: GIT CHERRY-PICK <commit-id> [-m message]'
+      say cpusage
       exit 4
    end
    if length(cpoid)\=40 |,
       verify(cpoid,'0123456789ABCDEF')\=0 then do
-      say 'GIT CHERRY-PICK: commit-id must be 40 hex digits'
+      say 'GIT' replayname||': commit-id must be 40 hex digits'
       exit 4
    end
    cpmsg=''
    if strip(cprest)\='' then do
       if translate(word(cprest,1))\='-M' then do
-         say 'Usage: GIT CHERRY-PICK <commit-id> [-m message]'
+         say cpusage
          exit 4
       end
       cpmsgpos=wordindex(cprest,2)
       if cpmsgpos=0 then do
-         say 'Usage: GIT CHERRY-PICK <commit-id> [-m message]'
+         say cpusage
          exit 4
       end
       cpmsg=strip(substr(cprest,cpmsgpos))
@@ -1271,7 +1429,7 @@ if command='CHERRY-PICK' then do
    cpstate=rc
    'SET CMSTYPE RT'
    if cpstate=0 then do
-      say 'GIT CHERRY-PICK: a merge is in progress'
+      say 'GIT' replayname||': a merge is in progress'
       exit 8
    end
    if cpstate\=28 then exit 8
@@ -1287,10 +1445,10 @@ if command='CHERRY-PICK' then do
    call localbranchtip cpbranch
    cptip=result
    if cptip='' then do
-      say 'GIT CHERRY-PICK: current branch has no commit'
+      say 'GIT' replayname||': current branch has no commit'
       exit 8
    end
-   if cpoid=cptip then do
+   if command='CHERRY-PICK' & cpoid=cptip then do
       say 'GIT CHERRY-PICK: cannot pick the current tip'
       exit 8
    end
@@ -1299,7 +1457,7 @@ if command='CHERRY-PICK' then do
    'PIPE CMS EXEC GIT --FM' objectfm 'COMMIT-INFO' cpoid,
       '| STEM CPINFO.'
    if rc\=0 then do
-      say 'GIT CHERRY-PICK: cannot read picked commit'
+      say 'GIT' replayname||': cannot read target commit'
       exit 8
    end
    cpparents=-1
@@ -1312,38 +1470,51 @@ if command='CHERRY-PICK' then do
          cpparent=translate(word(cpinfo.cpi,3))
    end
    if cpparents\=1 | cpparent='' then do
-      say 'GIT CHERRY-PICK: only single-parent commits are supported'
+      say 'GIT' replayname||': only single-parent commits are supported'
       exit 8
    end
-   if cpmsg='' then cpmsg='Cherry_pick_'||cpoid
+   if command='REVERT' then do
+      if cpmsg='' then cpmsg='Revert_'||cpoid
+      replaystack='REVERT-STACK'
+   end
+   else do
+      if cpmsg='' then cpmsg='Cherry_pick_'||cpoid
+      replaystack='CHERRY-PICK-STACK'
+   end
    'MAKEBUF'
    cpbuf=rc
    if cpbuf<0 then exit 8
    queue cpbranch
    queue cptip
-   queue cpoid
-   queue cpparent
+   if command='REVERT' then do
+      queue cpparent
+      queue cpoid
+   end
+   else do
+      queue cpoid
+      queue cpparent
+   end
    queue '-T 0 -Z +0000 -M' cpmsg
    drop cpcommitout.
    cpcommitout.0=0
-   'PIPE CMS EXEC GITWT --FM' objectfm,
-      'CHERRY-PICK-STACK | STEM CPCOMMITOUT.'
+   replaycmd='EXEC GITWT --FM' objectfm replaystack||' | STEM CPCOMMITOUT.'
+   'PIPE CMS' replaycmd
    cprc=rc
    do while queued()>0
       parse pull .
    end
    'DROPBUF' cpbuf
    if cprc=12 then do
-      say 'GIT CHERRY-PICK: conflicts or structural changes',
+      say 'GIT' replayname||': conflicts or structural changes',
           'are not supported'
       exit 8
    end
    if cprc=13 then do
-      say 'GIT CHERRY-PICK: picked commit cannot be replayed cleanly'
+      say 'GIT' replayname||': target commit cannot be replayed cleanly'
       exit 8
    end
    if cprc\=0 then do
-      say 'GIT CHERRY-PICK: cannot build the picked tree; branch unchanged'
+      say 'GIT' replayname||': cannot build replay tree; branch unchanged'
       exit 8
    end
    cpcommit=''
@@ -1359,15 +1530,15 @@ if command='CHERRY-PICK' then do
       end
    end
    if cpcommits\=1 then do
-      say 'GIT CHERRY-PICK: commit result is ambiguous'
+      say 'GIT' replayname||': commit result is ambiguous'
       exit 8
    end
    'EXEC GITUPD --FM' objectfm 'MERGE-HEAD' cpbranch cptip cpcommit
    if rc\=0 then do
-      say 'GIT CHERRY-PICK: branch/worktree update failed'
+      say 'GIT' replayname||': branch/worktree update failed'
       exit rc
    end
-   say 'CHERRY-PICK COMPLETE' cpoid cptip cpcommit
+   say replayname 'COMPLETE' cpoid cptip cpcommit
    exit 0
 end
 /* M308: single-slot stash of tracked worktree changes. */
@@ -1500,6 +1671,72 @@ if command='STASH' then do
    say 'STASH SAVED' stoid
    exit 0
 end
+/* Fetch current-branch tips from one or all configured remotes. */
+if command='FETCH' then do
+   fetchall=0
+   fetchprune=0
+   fetchremote=''
+   do fi=1 to words(rest)
+      farg=word(rest,fi)
+      if translate(farg)='--ALL' then fetchall=1
+      else if translate(farg)='--PRUNE' then fetchprune=1
+      else if left(farg,1)='-' then do
+         say 'Usage: GIT FETCH [--all] [--prune] [remote]'
+         exit 4
+      end
+      else if fetchremote\='' then do
+         say 'Usage: GIT FETCH [--all] [--prune] [remote]'
+         exit 4
+      end
+      else fetchremote=farg
+   end
+   if fetchall=1 & fetchremote\='' then do
+      say 'Usage: GIT FETCH [--all] [--prune] [remote]'
+      exit 4
+   end
+   drop fetchremotes.
+   fetchremotes.0=0
+   'PIPE CMS EXEC GITREMOT --FM' objectfm ' | STEM FETCHREMOTES.'
+   if rc\=0 | fetchremotes.0<1 | fetchremotes.0>8 then do
+      say 'GIT FETCH: no valid configured remote set'
+      exit 8
+   end
+   fetchcount=0
+   do fi=1 to fetchremotes.0
+      fname=strip(fetchremotes.fi)
+      call validremotename fname
+      if result\='OK' then exit 8
+      if fetchremote='' | translate(fname)=translate(fetchremote) then do
+         fetchcount=fetchcount+1
+         fetchname.fetchcount=fname
+      end
+   end
+   if fetchcount=0 then do
+      say 'GIT FETCH: remote not configured' fetchremote
+      exit 8
+   end
+   drop fetchhead.
+   fetchhead.0=0
+   'PIPE CMS EXEC GITVREF --FM' objectfm 'HEAD | STEM FETCHHEAD.'
+   if rc\=0 | fetchhead.0\=1 then exit 8
+   parse var fetchhead.1 fetchheadref extra
+   if extra\='' | left(fetchheadref,11)\='refs/heads/' then exit 8
+   fetchbranch=substr(fetchheadref,12)
+   call validbranch fetchbranch
+   if result\='OK' then exit 8
+   fetchserial=1
+   do fi=1 to fetchcount
+      call fetchremote fetchname.fi,fetchbranch,fetchprune
+      if result\='OK' then do
+         say 'GIT FETCH: remote fetch failed; earlier updates retained',
+             fetchname.fi
+         exit 8
+      end
+   end
+   say 'FETCH COMPLETE' fetchcount 'PRUNE' fetchprune
+   exit 0
+end
+
 /* M273: fetch, verify and apply one fast-forward pull to a clean flat tree. */
 if command='PULL' then do
    /* No-arg pull: resolve remote, bridge and port from GITREMOT config. */
@@ -2172,10 +2409,336 @@ if command = 'STATUS' then do
    exit rc
 end
 if command = 'DIFF' then do
+   diffstat=0
+   diffnameonly=0
+   diffcached=0
+   diffafter=0
+   diffpre=0
+   diffpost=0
+   diffunknown=0
+   do di=1 to words(rest)
+      diffarg=word(rest,di)
+      if diffafter=1 then do
+         diffpost=diffpost+1
+         diffpath.diffpost=diffarg
+      end
+      else if diffarg='--' then diffafter=1
+      else if translate(diffarg)='--STAT' then diffstat=1
+      else if translate(diffarg)='--NAME-ONLY' then diffnameonly=1
+      else if translate(diffarg)='--CACHED' |,
+         translate(diffarg)='--STAGED' then diffcached=1
+      else if left(diffarg,1)='-' then diffunknown=1
+      else do
+         diffpre=diffpre+1
+         diffrev.diffpre=diffarg
+      end
+   end
+   if diffunknown=1 then do
+      'EXEC GITWT --FM' objectfm 'DIFF' rest
+      exit rc
+   end
+   if diffstat=1 & diffnameonly=1 then do
+      say 'Usage: GIT DIFF [--name-only|--stat] rev1 rev2',
+          '[--] [path ...]'
+      exit 4
+   end
+   if diffstat=1 & (diffcached=1 | diffpre\=2 | diffpost>16) then do
+      say 'Usage: GIT DIFF [--name-only|--stat] rev1 rev2',
+          '[--] [path ...]'
+      exit 4
+   end
+   if diffpre=2 & diffcached=0 & diffpost<=16 then do
+      call resolveancestor diffrev.1
+      diffold=result
+      call resolveancestor diffrev.2
+      diffnew=result
+      if diffold\='ERROR' & diffnew\='ERROR' then do
+         if diffstat=1 then diffmode='STAT'
+         else if diffnameonly=1 then diffmode='NAME'
+         else diffmode='CONTENT'
+         diffcmd='EXEC GITWT --FM' objectfm 'DIFF-REV',
+            diffold diffnew diffmode
+         do di=1 to diffpost
+            diffcmd=diffcmd' 'diffpath.di
+         end
+         address command diffcmd
+         exit rc
+      end
+      difflook=0
+      if diffstat=1 | diffold\='ERROR' | diffnew\='ERROR' then,
+         difflook=1
+      if diffrev.1='HEAD' | diffrev.2='HEAD' then difflook=1
+      if pos('~',diffrev.1)>0 | pos('~',diffrev.2)>0 then difflook=1
+      if length(diffrev.1)=40 | length(diffrev.2)=40 then difflook=1
+      if left(diffrev.1,5)='refs/' | left(diffrev.2,5)='refs/' then,
+         difflook=1
+      if difflook=1 then do
+         say 'GIT: cannot resolve diff revision'
+         exit 8
+      end
+   end
+   else if diffstat=1 then do
+      say 'Usage: GIT DIFF [--name-only|--stat] rev1 rev2',
+          '[--] [path ...]'
+      exit 4
+   end
    'EXEC GITWT --FM' objectfm 'DIFF' rest
    exit rc
 end
+if command = 'REBASE' then do
+   drop rebstateout.
+   rebstateout.0=0
+   'PIPE CMS EXEC GITWT --FM' objectfm 'REBASE-STATE | STEM REBSTATEOUT.'
+   if rc\=0 then exit 8
+   rebpresent=0
+   do rebi=1 to rebstateout.0
+      if strip(rebstateout.rebi)='REBASE STATE PRESENT' then,
+         rebpresent=rebpresent+1
+   end
+   if translate(word(rest,1))='--ABORT' then do
+      if words(rest)\=1 | rebpresent\=1 then do
+         say 'GIT REBASE: no valid rebase to abort'
+         exit 8
+      end
+      rebbranch=''
+      reboriginal=''
+      do rebi=1 to rebstateout.0
+         if words(rebstateout.rebi)=3 &,
+            word(rebstateout.rebi,1)='REBASE' &,
+            word(rebstateout.rebi,2)='BRANCH' then,
+            rebbranch=word(rebstateout.rebi,3)
+         else if words(rebstateout.rebi)=3 &,
+            word(rebstateout.rebi,1)='REBASE' &,
+            word(rebstateout.rebi,2)='ORIGINAL' then,
+            reboriginal=translate(word(rebstateout.rebi,3))
+      end
+      if rebbranch='' | length(reboriginal)\=40 |,
+         verify(reboriginal,'0123456789ABCDEF')\=0 then do
+         say 'GIT REBASE: invalid rebase state'
+         exit 8
+      end
+      'EXEC GIT --FM' objectfm 'RESET --hard' reboriginal
+      if rc\=0 then do
+         say 'GIT REBASE: abort reset failed; rebase state retained'
+         exit rc
+      end
+      'EXEC GITWT --FM' objectfm 'REBASE-CLEAR'
+      if rc\=0 then do
+         say 'GIT REBASE: branch restored but state clear failed'
+         exit rc
+      end
+      say 'REBASE ABORTED' rebbranch reboriginal
+      exit 0
+   end
+   if words(rest)\=1 then do
+      say 'Usage: GIT REBASE <upstream> | GIT REBASE --abort'
+      exit 4
+   end
+   if rebpresent=1 then do
+      say 'GIT REBASE: a rebase is already in progress'
+      exit 8
+   end
+   call resolveancestor word(rest,1)
+   rebupstream=result
+   if rebupstream='ERROR' then do
+      say 'GIT: cannot resolve rebase upstream' word(rest,1)
+      exit 8
+   end
+   drop rebheadout.
+   rebheadout.0=0
+   'PIPE CMS EXEC GITVREF --FM' objectfm 'HEAD | STEM REBHEADOUT.'
+   if rc\=0 | rebheadout.0\=1 then exit 8
+   parse var rebheadout.1 rebhead extra
+   if extra\='' | left(rebhead,11)\='refs/heads/' then exit 8
+   rebbranch=substr(rebhead,12)
+   call validbranch rebbranch
+   if result\='OK' then exit 8
+   call localbranchtip rebbranch
+   reboriginal=result
+   if reboriginal='' then do
+      say 'GIT REBASE: current branch has no commit'
+      exit 8
+   end
+   'EXEC GITWT --FM' objectfm 'CHECK-REBASE' rebbranch reboriginal
+   if rc\=0 then do
+      say 'GIT REBASE: clean-worktree preflight failed'
+      exit 8
+   end
+   call mergeancestor rebupstream,reboriginal
+   if result='YES' then do
+      say 'Already up to date' reboriginal
+      exit 0
+   end
+   if result\='NO' then exit 8
+   call mergeancestor reboriginal,rebupstream
+   if result='YES' then do
+      'EXEC GITUPD --FM' objectfm 'PULL-HEAD' rebbranch,
+         reboriginal rebupstream
+      if rc\=0 then do
+         say 'GIT REBASE: fast-forward update failed'
+         exit rc
+      end
+      say 'REBASE FAST-FORWARD' rebbranch reboriginal rebupstream
+      exit 0
+   end
+   if result\='NO' then exit 8
+   drop rebmbout.
+   rebmbout.0=0
+   rebmbcmd='EXEC GITVREF --FM' objectfm 'MERGE-BASE',
+      reboriginal rebupstream
+   'PIPE CMS' rebmbcmd '| STEM REBMBOUT.'
+   if rc\=0 | rebmbout.0\=1 then exit 8
+   parse var rebmbout.1 rebmark rebbase
+   if rebmark\='MERGE-BASE' | length(rebbase)\=40 |,
+      verify(rebbase,'0123456789ABCDEF')\=0 then do
+      say 'GIT REBASE: no unique verified merge base'
+      exit 8
+   end
+   call rebaselist reboriginal,rebbase
+   rebcount=result
+   if rebcount<1 | rebcount>16 then do
+      say 'GIT REBASE: replay supports 1 to 16 single-parent commits'
+      exit 8
+   end
+   'MAKEBUF'
+   rebbuf=rc
+   if rebbuf<0 then exit 8
+   queue rebbranch
+   queue reboriginal
+   queue rebupstream
+   queue rebbase
+   queue rebcount
+   do rebi=1 to rebcount
+      queue rblist.rebi
+   end
+   drop rebinitout.
+   rebinitout.0=0
+   'PIPE CMS EXEC GITWT --FM' objectfm,
+      'REBASE-INIT-STACK | STEM REBINITOUT.'
+   rebinitrc=rc
+   do while queued()>0
+      parse pull .
+   end
+   'DROPBUF' rebbuf
+   if rebinitrc\=0 then do
+      say 'GIT REBASE: cannot persist rebase state; branch unchanged'
+      exit 8
+   end
+   do rebi=1 to rebcount
+      'EXEC GIT --FM' objectfm 'CHERRY-PICK' rblist.rebi,
+         '-m' 'Rebase_'||rblist.rebi
+      if rc\=0 then do
+         'EXEC GIT --FM' objectfm 'RESET --hard' reboriginal
+         rebrollback=rc
+         if rebrollback=0 then do
+            'EXEC GITWT --FM' objectfm 'REBASE-CLEAR'
+            if rc\=0 then,
+               say 'GIT REBASE: replay rolled back but state clear failed'
+         end
+         else say 'GIT REBASE: replay failed; rollback failed',
+             'so rebase state was retained'
+         exit 8
+      end
+   end
+   'EXEC GITWT --FM' objectfm 'REBASE-CLEAR'
+   if rc\=0 then do
+      say 'GIT REBASE: replay complete but state clear failed'
+      exit rc
+   end
+   say 'REBASE COMPLETE' rebbranch reboriginal rebupstream rebcount
+   exit 0
+end
+
+if command = 'BLAME' then do
+   blwords=words(rest)
+   if blwords=1 & word(rest,1)='--' then do
+      say 'Usage: GIT BLAME [revision] [--] path'
+      exit 4
+   end
+   if word(rest,1)='--' then do
+      if blwords\=2 then do
+         say 'Usage: GIT BLAME [revision] [--] path'
+         exit 4
+      end
+      blrev='HEAD'
+      blpath=word(rest,2)
+   end
+   else if word(rest,2)='--' then do
+      if blwords\=3 then do
+         say 'Usage: GIT BLAME [revision] [--] path'
+         exit 4
+      end
+      blrev=word(rest,1)
+      blpath=word(rest,3)
+   end
+   else if blwords=1 then do
+      blrev='HEAD'
+      blpath=word(rest,1)
+   end
+   else if blwords=2 then do
+      blrev=word(rest,1)
+      blpath=word(rest,2)
+   end
+   else do
+      say 'Usage: GIT BLAME [revision] [--] path'
+      exit 4
+   end
+   if blpath='' | left(blpath,1)='-' then do
+      say 'Usage: GIT BLAME [revision] [--] path'
+      exit 4
+   end
+   call resolveancestor blrev
+   bloid=result
+   if bloid='ERROR' then do
+      say 'GIT: cannot resolve blame revision' blrev
+      exit 8
+   end
+   address command 'EXEC GITWT --FM' objectfm 'BLAME' bloid blpath
+   exit rc
+end
+
 if command = 'RESET' then do
+   parse var rest resetarg1 resetarg2 resetarg3
+   if translate(resetarg1)='--HARD' then do
+      if resetarg3\='' then do
+         say 'Usage: GIT RESET --hard [revision]'
+         exit 4
+      end
+      if resetarg2='' then resetarg2='HEAD'
+      call resolveancestor resetarg2
+      resettarget=result
+      if resettarget='ERROR' then do
+         say 'GIT: cannot resolve reset revision' resetarg2
+         exit 8
+      end
+      drop resethead.
+      resethead.0=0
+      'PIPE CMS EXEC GITVREF --FM' objectfm 'HEAD | STEM RESETHEAD.'
+      if rc\=0 | resethead.0\=1 then do
+         say 'GIT: cannot resolve current symbolic HEAD'
+         exit 8
+      end
+      parse var resethead.1 resetref extra
+      if extra\='' | left(resetref,11)\='refs/heads/' then do
+         say 'GIT: invalid current symbolic HEAD'
+         exit 8
+      end
+      resetbranch=substr(resetref,12)
+      call validbranch resetbranch
+      if result\='OK' then do
+         say 'GIT: invalid current branch'
+         exit 8
+      end
+      call localbranchtip resetbranch
+      resetold=result
+      if resetold='' then do
+         say 'GIT: current branch has no commit'
+         exit 8
+      end
+      address command 'EXEC GITUPD --FM' objectfm 'RESET-HEAD',
+         resetbranch resetold resettarget
+      exit rc
+   end
    'EXEC GITWT --FM' objectfm 'RESET' rest
    exit rc
 end
@@ -3264,7 +3827,8 @@ checkrepotarget:
    ns.11='GHPASS REPO'
    ns.12='GITTREE REPO'
    ns.13='GITMRG BLOB'
-   do nsi=1 to 13
+   ns.14='GITREB REPO'
+   do nsi=1 to 14
       parse var ns.nsi nfn nft
       'STATE' nfn nft targetfm
       if rc=0 then do
@@ -3376,6 +3940,109 @@ resolvetagtarget: procedure expose rs. objectfm
    call peeltocommit resolvedoid
    if result='ERROR' then return 'ERROR'
    return result
+
+/* Resolve one bounded first-parent suffix such as HEAD~1. */
+resolveancestor: procedure expose objectfm
+   parse arg raspec
+   if pos('^',raspec)>0 then return 'ERROR'
+   rabase=raspec
+   rahops=0
+   ratilde=pos('~',rabase)
+   if ratilde>0 then do
+      rasuffix=substr(rabase,ratilde+1)
+      if pos('~',rasuffix)>0 then return 'ERROR'
+      if rasuffix='' then rahops=1
+      else do
+         if length(rasuffix)>2 |,
+            verify(rasuffix,'0123456789')\=0 then return 'ERROR'
+         rahops=rasuffix+0
+         if rahops>16 then return 'ERROR'
+      end
+      rabase=left(rabase,ratilde-1)
+      if rabase='' then return 'ERROR'
+   end
+   call resolvetagtarget rabase
+   if result='ERROR' then return 'ERROR'
+   raoid=result
+   do rahop=1 to rahops
+      drop raout.
+      raout.0=0
+      raccmd='EXEC GIT --FM' objectfm 'COMMIT-INFO' raoid
+      'PIPE CMS' raccmd '| STEM RAOUT.'
+      if rc\=0 then return 'ERROR'
+      radeclared=-1
+      raparents=0
+      rafirst=''
+      do rai=1 to raout.0
+        if words(raout.rai)=3 & word(raout.rai,1)='COMMIT-INFO' &,
+           word(raout.rai,2)='PARENTS' then do
+           if radeclared\=-1 then return 'ERROR'
+           radeclared=word(raout.rai,3)
+           if datatype(radeclared,'W')\=1 | radeclared<0 |,
+              radeclared>16 then return 'ERROR'
+        end
+        else if words(raout.rai)=3 & word(raout.rai,1)='COMMIT-INFO' &,
+           word(raout.rai,2)='PARENT' then do
+           raparent=translate(word(raout.rai,3))
+           if length(raparent)\=40 |,
+              verify(raparent,'0123456789ABCDEF')\=0 then return 'ERROR'
+           raparents=raparents+1
+           if raparents>16 then return 'ERROR'
+           if rafirst='' then rafirst=raparent
+        end
+      end
+      if radeclared\=raparents | rafirst='' then return 'ERROR'
+      raoid=rafirst
+   end
+   return raoid
+
+rebaselist: procedure expose objectfm rblist.
+   parse arg rbltip,rblbase
+   drop rblist. rblseen.
+   rblcurrent=translate(rbltip)
+   rblbase=translate(rblbase)
+   rblcount=0
+   do while rblcurrent\=rblbase
+      if rblseen.rblcurrent=1 then return 'ERROR'
+      rblseen.rblcurrent=1
+      rblcount=rblcount+1
+      if rblcount>16 then return 'ERROR'
+      drop rblinfo.
+      rblinfo.0=0
+      rblcmd='EXEC GIT --FM' objectfm 'COMMIT-INFO' rblcurrent
+      'PIPE CMS' rblcmd '| STEM RBLINFO.'
+      if rc\=0 then return 'ERROR'
+      rbldeclared=-1
+      rblparents=0
+      rblparent=''
+      do rbli=1 to rblinfo.0
+         if words(rblinfo.rbli)=3 & word(rblinfo.rbli,1)='COMMIT-INFO' &,
+            word(rblinfo.rbli,2)='PARENTS' then do
+            if rbldeclared\=-1 then return 'ERROR'
+            rbldeclared=word(rblinfo.rbli,3)
+            if datatype(rbldeclared,'W')\=1 | rbldeclared<0 |,
+               rbldeclared>16 then return 'ERROR'
+         end
+         else if words(rblinfo.rbli)=3 & word(rblinfo.rbli,1)='COMMIT-INFO' &,
+            word(rblinfo.rbli,2)='PARENT' then do
+            rblparents=rblparents+1
+            rblparent=translate(word(rblinfo.rbli,3))
+            if length(rblparent)\=40 |,
+               verify(rblparent,'0123456789ABCDEF')\=0 then return 'ERROR'
+         end
+      end
+      if rbldeclared\=1 | rblparents\=1 | rblparent='' then,
+         return 'ERROR'
+      rblist.rblcount=rblcurrent
+      rblcurrent=rblparent
+   end
+   do rbli=1 to rblcount%2
+      rblj=rblcount-rbli+1
+      rbltmp=rblist.rbli
+      rblist.rbli=rblist.rblj
+      rblist.rblj=rbltmp
+   end
+   return rblcount
 
 resolvestart: procedure expose rs.
    parse arg wanted
@@ -3551,6 +4218,154 @@ localbranchtip:
     if length(lbtip)\=40 |,
        verify(lbtip,'0123456789ABCDEF')\=0 then lbtip=''
     return lbtip
+
+reftip:
+    parse arg rtwanted
+    drop rtip.
+    rtip.0=0
+    'EXECIO * DISKR GITREF2 REPO' objectfm '1 (STEM RTIP. FINIS'
+    if rc\=0 | rtip.0<2 | rtip.1\='REF2 1' then return 'ERROR'
+    rtfound=0
+    rtoid=''
+    do rti=2 to rtip.0
+       if words(rtip.rti)=3 & word(rtip.rti,1)='REF' &,
+          word(rtip.rti,2)=rtwanted then do
+          rtfound=rtfound+1
+          rtoid=translate(word(rtip.rti,3))
+       end
+    end
+    if rtfound>1 then return 'ERROR'
+    if rtfound=0 then return ''
+    if length(rtoid)\=40 | verify(rtoid,'0123456789ABCDEF')\=0 then,
+       return 'ERROR'
+    return rtoid
+
+fetchremote: procedure expose objectfm fetchserial
+    parse arg fremote,fbranch,fprune
+    call readbridge
+    if result\='OK' then return 'ERROR'
+    fbridge=bridgehost
+    fport=bridgeport
+    drop fremoteout.
+    fremoteout.0=0
+    frcmd='EXEC GITREMOT --FM' objectfm 'GET' fremote
+    'PIPE CMS' frcmd '| STEM FREMOTEOUT.'
+    if rc\=0 | fremoteout.0\=1 then return 'ERROR'
+    parse var fremoteout.1 frtag frname frauthority frepo frextra
+    if words(fremoteout.1)\=4 | frtag\='REMOTE-DATA' |,
+       translate(frname)\=translate(fremote) |,
+       translate(frauthority)\='GITHUB.COM' then return 'ERROR'
+    fpack=''
+    findex=''
+    do frtry=1 to 999999
+       fpack='F'||right(fetchserial,6,'0')
+       findex='I'||right(fetchserial,6,'0')
+       fetchserial=fetchserial+1
+       'STATE' fpack 'PACK' objectfm
+       frc1=rc
+       'STATE' fpack 'META' objectfm
+       frc2=rc
+       'STATE' findex 'INDEX' objectfm
+       frc3=rc
+       if frc1\=0 & frc1\=28 then return 'ERROR'
+       if frc2\=0 & frc2\=28 then return 'ERROR'
+       if frc3\=0 & frc3\=28 then return 'ERROR'
+       if frc1=28 & frc2=28 & frc3=28 then leave
+    end
+    'STATE' fpack 'PACK' objectfm
+    if rc\=28 then return 'ERROR'
+    fbranchref='refs/heads/'||fbranch
+    call reftip fbranchref
+    fhave=result
+    if fhave='ERROR' then return 'ERROR'
+    ffetchcmd='EXEC GITFPACK --FM' objectfm||' '||fremote||' '||fbridge||' '||,
+       fport||' '||fpack||' '||fbranch
+    if fhave\='' then ffetchcmd=ffetchcmd||' HAVE '||fhave
+    drop ffetchout.
+    ffetchout.0=0
+    'PIPE CMS' ffetchcmd '| STEM FFETCHOUT.'
+    if rc\=0 then return 'ERROR'
+    ffline=''
+    do ffi=1 to ffetchout.0
+       fpart=strip(ffetchout.ffi)
+       if left(fpart,9)='GITFPACK:' then iterate
+       ffline=ffline||fpart
+    end
+    if words(ffline)\=11 | word(ffline,1)\='FETCH' |,
+       word(ffline,2)\='PACK' | word(ffline,3)\='VERIFIED' |,
+       translate(word(ffline,4))\=translate(fremote) |,
+       word(ffline,5)\=fbranchref | word(ffline,7)\=fpack |,
+       word(ffline,8)\='BYTES' | word(ffline,10)\='OBJECTS' |,
+       datatype(word(ffline,9),'W')\=1 |,
+       datatype(word(ffline,11),'W')\=1 then return 'ERROR'
+    fnew=translate(word(ffline,6))
+    fbytes=word(ffline,9)
+    fobjects=word(ffline,11)
+    if length(fnew)\=40 | verify(fnew,'0123456789ABCDEF')\=0 then,
+       return 'ERROR'
+    if fobjects=0 & fnew\=fhave then return 'ERROR'
+    if fobjects>0 then do
+       call freespace objectfm
+       if result='ERROR' then return 'ERROR'
+       fneed=(fbytes % 4096)*5+1024
+       if result<fneed then return 'ERROR'
+       'EXEC GITFFAST' fpack objectfm
+       if rc\=0 then return 'ERROR'
+    end
+    ftracking='refs/remotes/'||fremote||'/'||fbranch
+    call reftip ftracking
+    fold=result
+    if fold='ERROR' then return 'ERROR'
+    if fold='' then fold='0000000000000000000000000000000000000000'
+    'EXEC GITUPD --FM' objectfm ftracking fnew fold
+    if rc\=0 then return 'ERROR'
+    if fprune=1 then do
+       drop fheads.
+       fheads.0=0
+       fheadcmd='EXEC GITFETCH --FM' objectfm||' HEADS '||fbridge||' '||fport,
+          ||' '||frauthority||' '||frepo||' HEAD'
+       'PIPE CMS' fheadcmd '| STEM FHEADS.'
+       if rc\=0 then return 'ERROR'
+       fheadpass=0
+       fheadcount=0
+       do fhi=1 to fheads.0
+          if fheads.fhi='M169 FETCH DISCOVERY PASS' then,
+             fheadpass=fheadpass+1
+          if words(fheads.fhi)=4 & word(fheads.fhi,1)='FETCH' &,
+             word(fheads.fhi,2)='HEAD' &,
+             left(word(fheads.fhi,3),11)='refs/heads/' then do
+             fheadcount=fheadcount+1
+             fadvhead.fheadcount=word(fheads.fhi,3)
+          end
+       end
+       if fheadpass\=1 then return 'ERROR'
+       drop fprunerefs.
+       fprunerefs.0=0
+       'EXECIO * DISKR GITREF2 REPO' objectfm '1 (STEM FPRUNEREFS. FINIS'
+       if rc\=0 | fprunerefs.0<2 then return 'ERROR'
+       do fpi=2 to fprunerefs.0
+          if words(fprunerefs.fpi)\=3 |,
+             word(fprunerefs.fpi,1)\='REF' then iterate
+          fpref=word(fprunerefs.fpi,2)
+          if left(fpref,13)\='refs/remotes/' then iterate
+          fprefix='refs/remotes/'||fremote||'/'
+          if left(fpref,length(fprefix))\=fprefix then iterate
+          fseen=0
+          do fai=1 to fheadcount
+             if fadvhead.fai='refs/heads/'||,
+               substr(fpref,length(fprefix)+1) then fseen=1
+          end
+          if fseen=0 then do
+             fpold=translate(word(fprunerefs.fpi,3))
+             'EXEC GITUPD --FM' objectfm fpref,
+                '0000000000000000000000000000000000000000' fpold
+             if rc\=0 then return 'ERROR'
+             say 'PRUNED' fpref fpold
+          end
+       end
+    end
+    say 'FETCHED' fremote fbranchref fnew
+    return 'OK'
 
 head_validbranch: procedure
    parse arg name

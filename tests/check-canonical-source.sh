@@ -1030,7 +1030,7 @@ source=Path(sys.argv[1]).read_text()
 start=source.index("if command = 'LOG' then do")
 end=source.index("/* Prefer modern REF2 branches",start)
 block=source[start:end]
-command="address command 'EXEC GITVREF --FM' objectfm 'LOG' logoid backenddepth"
+command="address command 'EXEC GITVREF --FM' objectfm logfmt logoid backenddepth"
 resolver='call resolvetagtarget logstart'
 if command not in block or resolver not in block:
  raise SystemExit('M235 LOG router lost its resolver/backend')
@@ -1041,7 +1041,7 @@ block=block.replace(resolver,
  "else if logstart='main' then result='BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'\n"
  "else result='ERROR'")
 block=block.replace(command,
- "rc=0\nsay 'SIMULATED LOG' logoid backenddepth")
+ "rc=0\nsay 'SIMULATED LOG' logoid backenddepth logfmt")
 Path(sys.argv[2]).write_text("parse arg rest\ncommand='LOG'\n"+block)
 for token in ("logdepth='16'", "call resolvetagtarget logstart",
               "verify(logdepth,'0123456789')",
@@ -1070,22 +1070,28 @@ check() {
   exit 1
  fi
 }
-check 0 'SIMULATED LOG AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA 15'
-check 0 'SIMULATED LOG BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB 15' main
-check 0 'SIMULATED LOG AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA 4' --max-count 5
-check 0 'SIMULATED LOG BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB 2' -n 3 main
-check 0 'SIMULATED LOG BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB 6' --max-count=7 main
-check 0 'SIMULATED LOG BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB 4' -n5 main
+check 0 'SIMULATED LOG AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA 15 LOG'
+check 0 'SIMULATED LOG BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB 15 LOG' main
+check 0 'SIMULATED LOG AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA 4 LOG' --max-count 5
+check 0 'SIMULATED LOG BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB 2 LOG' -n 3 main
+check 0 'SIMULATED LOG BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB 6 LOG' --max-count=7 main
+check 0 'SIMULATED LOG BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB 4 LOG' -n5 main
 check 0 '' --max-count 0
 check 0 '' --max-count=0 main
-check 0 'SIMULATED LOG BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB 0' -n 1 main
-check 0 'SIMULATED LOG AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA 15' --max-count 16
+check 0 'SIMULATED LOG BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB 0 LOG' -n 1 main
+check 0 'SIMULATED LOG AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA 15 LOG' --max-count 16
+check 0 'SIMULATED LOG AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA 0 LOGONELINE' --oneline -1
+check 0 'SIMULATED LOG BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB 2 LOGGRAPH' --graph -3 main
+check 0 'SIMULATED LOG BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB 1 LOGONELINE' main --oneline --max-count=2
+check 0 'SIMULATED LOG BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB 0 LOGBOTH' --oneline --graph -1 main
+check 0 '' --oneline -0
 check 4 'GIT: log count must be between 0 and 16' --max-count=17
 check 4 'GIT: log count must be between 0 and 16' -n nope
 check 8 'GIT: cannot resolve log revision missing' missing
-check 4 'Usage: GIT LOG [-n|--max-count count] [revision]' --max-count 5 main extra
-check 4 'Usage: GIT LOG [-n|--max-count count] [revision]' main extra
-echo 'M235 SOURCE-DERIVED GIT LOG FIXTURES PASS 15'
+check 4 'Usage: GIT LOG [--oneline] [--graph] [-n count] [revision]' --max-count 5 main extra
+check 4 'Usage: GIT LOG [--oneline] [--graph] [-n count] [revision]' main extra
+check 4 'Usage: GIT LOG [--oneline] [--graph] [-n count] [revision]' --bogus
+echo 'M235 SOURCE-DERIVED GIT LOG FIXTURES PASS 22'
 )
 exit $?
 fi
@@ -1821,8 +1827,13 @@ from pathlib import Path
 import sys
 
 router=Path(sys.argv[1]).read_text()
-if "if command = 'DIFF' then do\n   'EXEC GITWT --FM' objectfm 'DIFF' rest\n   exit rc\nend" not in router:
- raise SystemExit('M244 GIT DIFF porcelain route missing')
+rstart=router.index("if command = 'DIFF' then do")
+rend=router.index("if command = 'RESET' then do",rstart)
+rblock=router[rstart:rend]
+for token in ("call resolveancestor diffrev.1", "'DIFF-REV'",
+              "'EXEC GITWT --FM' objectfm 'DIFF' rest"):
+ if token not in rblock:
+  raise SystemExit('M244 GIT DIFF porcelain route missing '+token)
 source=Path(sys.argv[2]).read_text()
 start=source.index("if command='DIFF' then do")
 end=source.index('/* Read-only preflight for a branch switch',start)
@@ -1929,8 +1940,13 @@ from pathlib import Path
 import sys
 
 router=Path(sys.argv[1]).read_text()
-if "if command = 'RESET' then do\n   'EXEC GITWT --FM' objectfm 'RESET' rest\n   exit rc\nend" not in router:
- raise SystemExit('M245 GIT RESET route missing')
+rstart=router.index("if command = 'RESET' then do")
+rend=router.index("if command = 'RESTORE' then do",rstart)
+rblock=router[rstart:rend]
+for token in ("translate(resetarg1)='--HARD'", "'RESET-HEAD'",
+              "'EXEC GITWT --FM' objectfm 'RESET' rest"):
+ if token not in rblock:
+  raise SystemExit('M245 GIT RESET route missing '+token)
 source=Path(sys.argv[2]).read_text()
 start=source.index("if command='RESET' then do")
 end=source.index("if command='ACCEPT' then do",start)
@@ -5206,9 +5222,9 @@ for token in (
     if token not in merge:
         raise SystemExit(f"M301 merge command construction missing {token!r}")
 for token in (
-    "if ref='PULL-HEAD' | ref='MERGE-HEAD' then do",
+    "if ref='PULL-HEAD' | ref='MERGE-HEAD' | ref='RESET-HEAD' then do",
     "if ref='PULL-HEAD' then pullkind='FAST-FORWARD'",
-    "else pullkind='MERGED'",
+    "else if ref='MERGE-HEAD' then pullkind='MERGED'",
     "say pullkind branch oldoid newoid",
     "'DROPBUF' ancbuf",
 ):

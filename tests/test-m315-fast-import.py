@@ -80,4 +80,33 @@ with tempfile.TemporaryDirectory() as td:
     assert second.returncode == 0, second.stdout + second.stderr
     assert f"FAST IMPORT PASS INSTALLED 0 ALREADY {count}" in second.stdout
 
+    checked = subprocess.run([str(exe), "PACKCHECK", "B"], cwd=work, env=env,
+                             capture_output=True, text=True)
+    assert checked.returncode == 0, checked.stdout + checked.stderr
+    assert f"FAST PACK CHECK PASS OBJECTS {count}" in checked.stdout
+
+    (work / "dd:OIDIN").write_text(
+        "\n".join(sorted({oid.upper()[:8] for oid in oids})) + "\n")
+    swept = subprocess.run([str(exe), "SWEEP", "B"], cwd=work, env=env,
+                           capture_output=True, text=True)
+    assert swept.returncode == 0, swept.stdout + swept.stderr
+    assert f"FSCK SWEEP PASS OBJECTS {count}" in swept.stdout
+
+    victim = loose[0]
+    original = victim.read_text()
+    victim.write_text(original.replace("DATA ", "DATA 0", 1))
+    corrupt = subprocess.run([str(exe), "SWEEP", "B"], cwd=work, env=env,
+                             capture_output=True, text=True)
+    assert corrupt.returncode == 8
+    assert "FSCK OBJECT FAIL" in corrupt.stdout
+
+    pack_file = work / "dd:PACKIN"
+    original_pack = pack_file.read_text()
+    pack_file.write_text(original_pack[:-2] + ("0" if original_pack[-2] != "0" else "1")
+                         + original_pack[-1:])
+    bad_pack = subprocess.run([str(exe), "PACKCHECK", "B"], cwd=work, env=env,
+                              capture_output=True, text=True)
+    assert bad_pack.returncode == 8
+    assert "FAST PACK SHA1 FAIL" in bad_pack.stdout
+
 print(f"M315 DIRECT IMPORT HOST PASS {count}")

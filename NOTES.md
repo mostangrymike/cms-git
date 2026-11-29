@@ -17270,3 +17270,34 @@ checked out 209 files, created `main` at
 `GIT EXEC B` and `GITWT EXEC B` are absent. Exact hashes match
 `9E777247A92138D514B01D18303B20464A59E345` and
 `C541B49C71A6384D2B7EEFC448360959CD39EC59`. Issue #256 is closed.
+
+## 2026-11-28 — M317–M322 remaining host gaps
+
+M317 adds bounded loose-store `LOG --oneline` and `--graph`. The graph renderer
+uses verified all-parent topology and deterministic lanes. Native sealed
+fixtures remain outside the format path.
+
+M318 adds `HEAD~N`, revision-to-revision DIFF, name/content/mode output, and
+LCS-based `DIFF --stat`. Trees and changed blobs are authenticated; unsupported
+modes, packed-only objects, binary content, and oversized inputs fail closed or
+receive explicit markers.
+
+M319 adds `RESET --hard`, single-parent `REVERT`, first-parent `BLAME`, and
+non-interactive `REBASE`. Reset reuses the pull transaction with missing/dirty
+workfile snapshots and rollback. Rebase persists `GITREB REPO`, replays at most
+16 commits oldest-first, and resets to the original tip on failure.
+
+M320 adds native `GITFIN SWEEP` and `PACKCHECK`, surfaced by `GIT FSCK` through
+`GITFFAST`. The sweep rehashes loose objects, raw PACKs, and REF2 targets while
+retaining a unique inventory file. The design note records 14,204 reachable
+objects, 288,404 loose 4 KiB blocks, and 1,431 raw-PACK blocks.
+
+M321 adds push force-with-lease, branch/tag deletion, one/all-remote fetch, and
+tracking-ref prune. Push requires exact ref acceptance and local tracking-ref
+CAS. Fetch retains unique artifacts and prunes only after successful discovery.
+Credential limitations and operational controls are documented in `SECURITY.md`.
+
+M322 splits CI into five jobs and adds a reference-Git STATUS porcelain v1
+differential. The local gate passed 174 commands in 375.7 seconds. Three
+GNU/Linux filesystem guards were not run on macOS and remain covered by Ubuntu
+Actions. No M317–M322 command has been target-qualified yet.

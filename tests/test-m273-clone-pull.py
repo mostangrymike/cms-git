@@ -198,9 +198,9 @@ assert "if rpend\\=1 | length(rphex)%2\\=rpsize then return 'ERROR'" in VREF
 assert "ambiguous merge bases are unsupported" in VREF
 assert "'PIPE CMS EXEC GIT --FM' objectfm 'PACK-READ' oid '| STEM OBJ.'" in UPD
 assert "if createmode=0 & (slot=0 | localold\\=oldoid) then do" in UPD
-assert "if ref='PULL-HEAD' | ref='MERGE-HEAD' then do" in UPD
+assert "if ref='PULL-HEAD' | ref='MERGE-HEAD' | ref='RESET-HEAD' then do" in UPD
 assert "if ref='PULL-HEAD' then pullkind='FAST-FORWARD'" in UPD
-assert "else pullkind='MERGED'" in UPD
+assert "else if ref='MERGE-HEAD' then pullkind='MERGED'" in UPD
 assert "say pullkind branch oldoid newoid" in UPD
 assert "ancestrycmd='EXEC GITVREF --FM' objectfm 'IS-ANCESTOR-STACK'" in UPD
 assert "'EXEC GITWT --FM' objectfm 'CHECK-PULL' branch oldoid newoid" in UPD
@@ -312,11 +312,11 @@ except ValueError:
     pass
 else:
     raise AssertionError("conflicting edits must fail closed")
-assert "if slot=0 & oldoid=zeros then createmode=1" in UPD
+assert "if slot=0 & oldoid=zeros & resetmode=0 then createmode=1" in UPD
 assert "refname.refcount=branchref" in UPD
 assert "EXEC GITWT --FM' objectfm 'CHECKOUT-TREE" in UPD
 assert "say 'CREATED' branch newoid" in UPD
-assert "if createmode=0 then do\n  drop ancestry." in UPD
+assert "if createmode=0 & resetmode=0 then do\n  drop ancestry." in UPD
 # bindnative returns numeric 0/8; call sites must not compare with 'OK'.
 assert "call bindnative\n if result\\='OK'" not in WT
 assert WT.count("call bindnative\n if result\\=0") >= 5

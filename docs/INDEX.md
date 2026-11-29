@@ -40,4 +40,5 @@ operational procedure; **reference** means design/interface detail.
 | `M179-M185_HISTORY.md` | history | Optimization milestone history. |
 | `M201-M205_HISTORY.md` | history | Batch/SHA milestone history. |
 | `M273-SHALLOW-PULL.md` | reference | Shallow pull/clone design and cost model. |
+| `M320-OBJECT-STORE.md` | reference | FSCK sweep, measured block usage, and split-store design. |
 | `NATIVE_REF.md` | reference | Native REF/stage/index interface reference. |

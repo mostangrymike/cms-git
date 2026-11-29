@@ -67,7 +67,7 @@ for token in (
     "state='RESOLVED'",
     "say 'UU '||p",
     "merge in progress; use GIT MERGE --continue",
-    "if scanfn='GITMERG' | scanfn='GITMRG' | scanfn='GITMODE' then iterate",
+    "scanfn='GITREB' then iterate",
 ):
     assert token in WT, token
 

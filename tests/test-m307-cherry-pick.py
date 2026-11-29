@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GIT = (ROOT / "src" / "GIT.EXEC").read_text()
 WT = (ROOT / "src" / "GITWT.EXEC").read_text()
 
-START = "if command='CHERRY-PICK' then do"
+START = "if command='CHERRY-PICK' | command='REVERT' then do"
 END = "/* M273: fetch, verify and apply one fast-forward pull"
 assert START in GIT
 assert END in GIT
@@ -21,7 +21,7 @@ for token in (
     "only single-parent commits are supported",
     "a merge is in progress",
     "conflicts or structural changes",
-    "picked commit cannot be replayed cleanly",
+    "target commit cannot be replayed cleanly",
     "Cherry_pick_",
 ):
     assert token in pick, token
@@ -36,7 +36,8 @@ assert "'-P' cptip" not in pick
 
 # GITWT builds a single-parent commit for CHERRY-PICK-STACK and never
 # emits the second merge parent.
-assert "command='CHERRY-PICK-STACK' then mergeactive=3" in WT
+assert "command='CHERRY-PICK-STACK' | command='REVERT-STACK' then," in WT
+assert "mergeactive=3" in WT
 assert WT.count("if mergeactive>=1 & mergeactive\\=3 then,") == 2
 assert "(mergeactive=1 | mergeactive=3) & mapstage.mi=zeros" in WT
 assert WT.count("if mergeactive=1 | mergeactive=3 then do") == 2

@@ -32,6 +32,7 @@ struct entry {
 
 static unsigned long api[6];
 static unsigned long sh[5];
+static int object_path(char *path,size_t cap,const char *oid,char fm);
 
 static int nib(int c) {
  if(c>='0'&&c<='9') return c-'0';
@@ -363,6 +364,93 @@ done:
  return ok;
 }
 
+static int verify_loose_file(FILE *f,const char *want,int *typeout,
+                             unsigned long *sizeout,
+                             unsigned char *body) {
+  unsigned char expected[20],got[20];
+  char line[192],oid[41],typeword[8],extra;
+  unsigned long size=0,k=0,m,take,chunk;
+  int fields,type,hi,lo,ok=0;
+  if(!linein(f,line,sizeof line)) goto done;
+  fields=sscanf(line,"OID %40s %c",oid,&extra);
+  if(fields!=1||!hexoid(oid,expected)||
+     (strlen(want)==8?strncmp(oid,want,8)!=0:strcmp(oid,want)!=0))
+    goto done;
+  if(!linein(f,line,sizeof line)) goto done;
+  fields=sscanf(line,"TYPE %7s %c",typeword,&extra);
+  type=fields==1?texttype(typeword):0;
+  if(type<1||type>4) goto done;
+  if(!linein(f,line,sizeof line)) goto done;
+  fields=sscanf(line,"SIZE %lu %c",&size,&extra);
+  if(fields!=1||size>OBJMAXSZ) goto done;
+  while(k<size) {
+    if(!linein(f,line,sizeof line)||strncmp(line,"DATA ",5)!=0) goto done;
+    chunk=strlen(line+5);
+    if(chunk==0||chunk>128||chunk%2!=0||chunk/2>size-k) goto done;
+    take=chunk/2;
+    for(m=0;m<take;m++) {
+      hi=nib((unsigned char)line[5+m*2]);
+      lo=nib((unsigned char)line[6+m*2]);
+      if(hi<0||lo<0) goto done;
+      body[k+m]=(unsigned char)((hi<<4)|lo);
+    }
+    k+=take;
+  }
+  if(fgetc(f)!=EOF||ferror(f)||
+     !object_oid(type,body,size,got)||memcmp(expected,got,20)!=0)
+    goto done;
+  *typeout=type;
+  *sizeout=size;
+  ok=1;
+ done:
+  return ok;
+}
+
+static int sweep_loose(char fm) {
+  FILE *list,*obj;
+  unsigned char *body;
+  char line[128],oid[41],path[96];
+  unsigned long counts[5]={0,0,0,0,0},total=0,size;
+  int type,ok=0;
+  list=fopen("dd:OIDIN","r");
+  if(!list) { perror("OIDIN"); return 8; }
+  body=(unsigned char *)malloc((size_t)OBJMAXSZ);
+  if(!body) { fclose(list); puts("FSCK BODY ALLOC FAIL"); return 8; }
+  while(linein(list,line,sizeof line)) {
+    {
+      unsigned long li;
+      if(strlen(line)!=8&&strlen(line)!=40) {
+        printf("FSCK LIST OID FAIL %s\n",line); goto done;
+      }
+      for(li=0;line[li];li++) if(nib((unsigned char)line[li])<0) {
+        printf("FSCK LIST OID FAIL %s\n",line); goto done;
+      }
+    }
+    strcpy(oid,line);
+    if(!object_path(path,sizeof path,oid,fm)) {
+      puts("FSCK PATH FAIL"); goto done;
+    }
+    obj=fopen(path,"r");
+    if(!obj) { printf("FSCK OBJECT MISSING %s\n",oid); goto done; }
+    if(!verify_loose_file(obj,oid,&type,&size,body)) {
+      fclose(obj); printf("FSCK OBJECT FAIL %s\n",oid); goto done;
+    }
+    if(fclose(obj)!=0) { printf("FSCK OBJECT CLOSE FAIL %s\n",oid); goto done; }
+    counts[type]++;
+    total++;
+    if(total==1||total%1000==0)
+      printf("FSCK SWEEP %lu OBJECTS\n",total);
+  }
+  if(ferror(list)) { puts("FSCK LIST READ FAIL"); goto done; }
+  printf("FSCK SWEEP PASS OBJECTS %lu COMMIT %lu TREE %lu BLOB %lu TAG %lu\n",
+         total,counts[1],counts[2],counts[3],counts[4]);
+  ok=1;
+ done:
+  free(body);
+  if(fclose(list)!=0) ok=0;
+  return ok?0:8;
+}
+
 static int object_path(char *path,size_t cap,const char *oid,char fm) {
 #ifdef GITFIN_HOST
  const char *dir=getenv("GITFIN_HOST_DIR");
@@ -489,7 +577,7 @@ static void cleanup(struct entry *e,unsigned long count) {
   free(e);
 }
 
-static int import_direct(char fm) {
+static int import_direct(char fm,int write) {
   FILE *f;
   unsigned char *pack=0,digest[20],trailer[20];
   struct entry *e=0;
@@ -518,7 +606,7 @@ static int import_direct(char fm) {
    puts("FAST PACK SIGNATURE FAIL"); goto done;
   }
   version=be32(pack+4); count=be32(pack+8);
-  if((version!=2&&version!=3)||count<1||count>OBJMAX) {
+  if((version!=2&&version!=3)||count>OBJMAX||(write&&count<1)) {
    puts("FAST PACK HEADER FAIL"); goto done;
   }
   sha_bytes(pack,bytes-20,digest);
@@ -577,6 +665,7 @@ static int import_direct(char fm) {
     free(body); puts("FAST OID FAIL"); goto done;
    }
    oid_text(oidbin,oid);
+   if(write) {
    if(!object_path(path,sizeof path,oid,fm)) {
     free(body); puts("FAST PATH FAIL"); goto done;
    }
@@ -609,6 +698,7 @@ static int import_direct(char fm) {
     }
     installed++;
    }
+   }
    if(e[idx].deps) {
     if(resident>RESMAX-rs) { free(body); puts("FAST RESIDENT CAP"); goto done; }
     e[idx].live=body; body=0; resident+=rs;
@@ -623,9 +713,13 @@ static int import_direct(char fm) {
   printf("FAST PHASE INSTALL %.2f\n",
          (double)difftime(time(NULL),phase_start));
   printf("FAST PACK BYTES %lu VERSION %lu OBJECTS %lu\n",bytes,version,count);
-  printf("FAST IMPORT PASS INSTALLED %lu ALREADY %lu ORDINARY %lu "
-         "OFS %lu REF %lu\n",
-         installed,already,ordinary,ofs,refs);
+  if(write)
+   printf("FAST IMPORT PASS INSTALLED %lu ALREADY %lu ORDINARY %lu "
+          "OFS %lu REF %lu\n",
+          installed,already,ordinary,ofs,refs);
+  else
+   printf("FAST PACK CHECK PASS OBJECTS %lu ORDINARY %lu OFS %lu REF %lu\n",
+          count,ordinary,ofs,refs);
   printf("FAST MAX REPR %lu COMPRESSED %lu RESULT %lu CACHED %lu PEAK %lu\n",
          maxrepr,maxcomp,maxresult,cached,peak);
   ok=1;
@@ -636,9 +730,11 @@ done:
 }
 
 int main(int argc,char **argv) {
-  if(argc==3&&strcmp(argv[1],"IMPORT")==0&&
-     (argv[2][0]>='A'&&argv[2][0]<='Z')&&argv[2][1]==0)
-    return import_direct(argv[2][0]);
-  puts("Usage: GITFIN IMPORT filemode");
+  if(argc==3&&argv[2][0]>='A'&&argv[2][0]<='Z'&&argv[2][1]==0) {
+   if(strcmp(argv[1],"IMPORT")==0) return import_direct(argv[2][0],1);
+   if(strcmp(argv[1],"PACKCHECK")==0) return import_direct(argv[2][0],0);
+   if(strcmp(argv[1],"SWEEP")==0) return sweep_loose(argv[2][0]);
+  }
+  puts("Usage: GITFIN IMPORT|PACKCHECK|SWEEP filemode");
   return 4;
 }

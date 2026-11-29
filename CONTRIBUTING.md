@@ -10,6 +10,7 @@
 ## Development notes
 - Source lives in `src/` (REXX `*.EXEC`, C modules). Deploy to CMS via the project’s upload workflow (`scripts/cms-upload.sh` / established tooling) — do not “push to GitHub from CMS”.
 - **Never commit secrets.** Do not print or commit credentials (e.g. `GHCRED` contents, tokens, passwords). Keep local config under `~/.config/` or other untracked locations.
+- Treat `GHCRED` as plaintext. Use CP access controls, exclude credential disks from backups, prefer bridge-side injection, and rotate least-privilege tokens. See `SECURITY.md`.
 - Preserve CMS safety rules and file-format expectations (REXX/CMS conventions, record formats/line endings as required by the target workflow).
 
 ## Validation

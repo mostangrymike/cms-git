@@ -5,6 +5,25 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Add M322 CI split: five independent source/worktree/Python/docs/native jobs
+  feed the existing `staging` aggregate. Add a reference-Git STATUS porcelain
+  differential covering staged, unstaged, deleted, added, clean, and pathspec
+  states. Every prior workflow command remains scheduled.
+- Add M321 transport parity: push force-with-lease, remote branch/tag deletion,
+  current-branch fetch from one or all remotes, and stale tracking-ref prune.
+  Updates require exact ref acceptance and local REF2 CAS. Expand credential
+  and bridge trust-boundary guidance in `SECURITY.md` and `CONTRIBUTING.md`.
+- Add M320 `GIT FSCK`: native loose-object and raw-PACK rehashing plus REF2 target
+  verification, with retained unique inventory files. Add measured full-history
+  block usage and a split raw-PACK design in `docs/M320-OBJECT-STORE.md`.
+- Add M319 history editing: `RESET --hard`, single-parent `REVERT`, bounded
+  first-parent `BLAME`, and non-interactive 1–16 commit `REBASE` with durable
+  abort state and reset-based rollback.
+- Add M318 revision DIFF and `--stat`: authenticated loose-tree comparison,
+  `HEAD~N` resolution, name/content/mode output, bounded LCS statistics, and
+  binary/oversize markers without reading the worktree.
+- Add M317 LOG formats: `--oneline`, `--graph`, combined mode, bare `-N`, and
+  option-order-independent parsing over verified loose history.
 - Add M315/M316 native fast paths: 64 KiB streaming HTTP PACK writes,
   direct verified PACK-to-loose-object import, and native first checkout.
   Pull/clone bypass stage/index/activation on the direct-import path.

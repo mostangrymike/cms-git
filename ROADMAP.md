@@ -24,14 +24,14 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 | Item | Status | Notes |
 |---|---|---|
 | `cherry-pick` | Narrow | M307 replays a verified single-parent commit onto the current branch through the M301–M305 three-way merge stack and applies it with `MERGE-HEAD`. Root/merge commits, conflicts, add/add, delete/modify, and structural adds/deletes/mode changes fail closed; message defaults to `Cherry pick <oid>` with `-m` override. Host-proven only. |
-| `rebase` | Missing | — |
-| `revert` | Missing | — |
+| `rebase` | Narrow | M319 adds non-interactive first-parent replay for 1–16 commits, durable `GITREB` abort state, fast-forward handling, and reset-based rollback. No `--continue`, merge commits, or original-author preservation. Host-proven only. |
+| `revert` | Narrow | M319 reverses one verified single-parent commit through the existing three-way replay stack. Root/merge commits, conflicts, and structural changes fail closed. Host-proven only. |
 | `stash` / `stash pop` | Narrow | M308 saves a single snapshot of tracked workfiles in a `GITSTASH` sidecar and pops it through the verified cherry-pick replay. No untracked files, staged additions, deletions, structural changes, or multiple slots; at most 16 mapped paths. CMS-tested. |
-| `reset --hard` | Narrow | `RESET` is path-only (M245). |
+| `reset --hard` | Narrow | M319 moves the current branch with verified commit targets and rewrites mapped workfiles through the pull transaction with rollback. Dirty/missing mapped files are allowed; untracked files and partial-worktree behavior remain. Host-proven only. |
 | `restore` | Narrow | Staged-content alias (M246). |
 | `diff` with content | Narrow | M309 emits bounded LCS-aligned `-`/`+` records, with old/new OIDs, for index or worktree diffs; name-only remains opt-in. No unified hunk headers, context lines, binary diffs, or final-newline-only reporting; ceilings are 2,048 records and 65,536 LCS cells per side. CMS-tested. |
 | Full-tree checkout | Narrow | M312–M316 support 4,096 mapped files, exact framed wide/raw workfiles, runtime-name isolation, direct native import, and native first checkout. Final clean one-shot clone completes in 45.83s; [#256](https://github.com/mostangrymike/cms-git/issues/256) is closed. |
-| `blame` | Missing | — |
+| `blame` | Narrow | M319 emits OID provenance for ordinary text lines over a bounded first-parent history. Binary/wide content, merge commits, packed-only ancestors, and histories over 64 commits fail closed; shallow boundaries are explicit. Host-proven only. |
 | `.gitignore` semantics | Missing | Untracked status is opt-in (M298). |
 | Untracked files in default `status` | Narrow | Opt-in only (M298). |
 | Hooks | Missing | — |
@@ -51,18 +51,18 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 | Item | Status | Notes |
 |---|---|---|
 | Repository minidisk selection | Narrow | M306 keeps runtime/support files on G and uses `--FM <letter>` for per-minidisk repository data; clone validates capacity and an empty namespace. |
-| Credential-at-rest protection | Missing | `GHCRED` is plaintext CMS records. |
+| Credential-at-rest protection | Narrow | `GHCRED` remains plaintext. M321 documents CP minidisk controls, backup exclusion, bridge-side injection, token rotation, and the absence of secure wipe/native TLS in `SECURITY.md`. |
 | Deep clone / `--unshallow` | Missing | Depth-1; full history won't fit the object disk. M311 fixes the clone request so depth 1 is actually sent; M310 makes the resulting log boundary explicit. |
-| Multi-remote fetch / `fetch --all` / prune | Missing | One remote per operation. |
-| Push force-with-lease | Missing | M281 is narrow fast-forward. |
-| Push branch/tag deletion | Missing | Not in M281. |
+| Multi-remote fetch / `fetch --all` / prune | Narrow | M321 fetches the current branch from one or all configured remotes with unique retained artifacts and CAS tracking refs. Prune removes stale tracking refs only after successful discovery. No all-branch refspec fetch. Host-proven only. |
+| Push force-with-lease | Narrow | M321 compares tracking-ref or explicit expected-old OIDs with a fresh advertisement before non-fast-forward updates. Exact ref acceptance and tracking-ref CAS are required. Host-proven only. |
+| Push branch/tag deletion | Narrow | M321 requires `delete-refs`, uses the advertised old OID and zero target, preserves local refs, and CAS-deletes branch tracking refs. Host-proven only. |
 | Commit signing / author identity | Missing | Deterministic default metadata. |
 
 ## 5. Object store and integrity — [#215](https://github.com/mostangrymike/cms-git/issues/215)
 
 | Item | Status | Notes |
 |---|---|---|
-| `fsck`-equivalent sweep | Missing | Only `VERIFY-OBJECT` / `VERIFY-REF`. |
+| `fsck`-equivalent sweep | Narrow | M320 re-hashes every loose object and raw PACK, then verifies every REF2 target. It preserves a unique inventory artifact. Graph reachability, dangling classification, custom stage/index audits, and persisted shallow roots remain. Host-proven only. |
 | Alternates / shared store | Missing | — |
 | Incremental repack | Narrow | M299 GC + `REPACK`; no incremental policy. |
 | Depth-1 history boundary | Narrow | M311 sends `deepen 1` on clone; M310 stops `GIT LOG` at the first absent first-parent commit and reports `LOG SHALLOW BOUNDARY <oid>` with RC 0. The boundary is inferred, not persisted; full history and `--unshallow` remain missing. |
@@ -71,14 +71,30 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 
 - The full local 161-command gate and GitHub Actions run `46187343727` pass.
   Keep the full Python host-test set and C selectors green.
-- `native-stage.yml` is one ~200-step sequential job; splitting it remains work.
-- Tests are source guards + synthetic fixtures, not behavioural differentials
-  against reference `git`.
+- `native-stage.yml` now runs five independent host/native jobs behind the
+  existing `staging` aggregate check. All prior commands remain present.
+- `tests/test-status-differential.py` compares extracted production STATUS logic
+  with reference Git porcelain v1 for staged, unstaged, deleted, added, clean,
+  and pathspec-filtered states.
 - No automated CMS target run; native proof is manual.
+
+## 7. LOG formatting — [#218](https://github.com/mostangrymike/cms-git/issues/218)
+
+| Item | Status | Notes |
+|---|---|---|
+| `LOG --oneline` | Narrow | M317 emits an 8-character OID plus verified subject over the bounded loose first-parent walk. |
+| `LOG --graph` | Narrow | M317 renders deterministic commit lanes from verified all-parent topology. Native sealed-generation fallback and full Git lane art remain unsupported. |
+
+## 8. Revision DIFF — [#219](https://github.com/mostangrymike/cms-git/issues/219)
+
+| Item | Status | Notes |
+|---|---|---|
+| Revision-to-revision DIFF | Narrow | M318 compares authenticated loose trees without reading the worktree, including `HEAD~1`, name-only, content, and mode-only changes. |
+| `DIFF --stat` | Narrow | M318 reports bounded LCS insertions/deletions, binary/oversize markers, and a summary. No Git bar graph. |
 
 ## Suggested order
 
-1. History editing (#213). Cherry-pick, stash, and content diff landed narrow; rebase, revert, and blame remain.
-2. Credential hardening + push parity (#216).
-3. Deep-history strategy + fsck (#215).
-4. CI split + behavioural tests (#217).
+1. Target-qualify M317–M322 on CMS without changing protected repository data.
+2. Persist shallow roots and implement the split raw-PACK store from `docs/M320-OBJECT-STORE.md`.
+3. Add a vetted credential service or encryption library; do not deploy ad-hoc encoding.
+4. Expand differential coverage beyond STATUS after the CI split is measured.

@@ -77,19 +77,16 @@ packed = "".join(
 assert "5041434B0000000200000000" in PUSH
 assert expected[24:] in packed.replace("||", ""), (expected, packed)
 
-# Tracking updates preserve the configured remote spelling and the current
-# HEAD; duplicate HEAD records are collapsed instead of appended.
+# Tracking updates use the guarded REF2 compare-and-swap updater only after
+# the remote accepts the exact intended ref.
 assert "remote=strip(remote)" in PUSH
 assert "remote=word(REMOTEREC.ri,2)" in PUSH
-assert "newrefs.2='HEAD '||localbranch" not in PUSH
-assert "if headwritten=0 then do" in PUSH
-assert "REF2 has no HEAD record" in PUSH
-assert "newrefs.newrefcount='HEAD '||word(REF2UPD.ri,2)" in PUSH
-assert "newrefs.newrefcount='HEAD '||translate" not in PUSH
-assert "newrefs.newrefcount='REF ' refname3 ' ' refval3" in PUSH
-assert "refval3=translate(word(REF2UPD.ri,3))" in PUSH
-assert PUSH.index("refval3=translate") < PUSH.index(
-    "newrefs.newrefcount='REF ' refname3")
+assert "trackold=zeros" in PUSH
+assert "'EXEC GITUPD --FM' objectfm trackingref newtrackoid trackold" in PUSH
+assert "remote accepted but tracking-ref CAS failed" in PUSH
+assert "DISKW GITREF2 REPO" not in PUSH
+assert "if strip(substr(msg,4))=localbranch then pushok=1" in PUSH
+assert "unexpected ref acceptance" in PUSH
 
 # Response bodies often arrive in a later TCP segment than the headers;
 # the push HTTP feeder must route BODY state to the body parser.
@@ -140,6 +137,23 @@ assert "queue remoteadoid" in PUSH
 assert "queue localtip" in PUSH
 assert "'MAKEBUF'" in PUSH
 assert "'DROPBUF' ancbuf" in PUSH
+
+# Force-with-lease compares the tracking-ref or explicit expectation with the
+# fresh advertisement before bypassing the fast-forward policy.
+assert "pushmode='LEASE'" in PUSH
+assert "leaseexpect=trackold" in PUSH
+assert "leaseexpect\\=remoteexpect" in PUSH
+assert "force-with-lease expectation is stale" in PUSH
+assert PUSH.index("leaseexpect\\=remoteexpect") < PUSH.index("call walk_commit localtip")
+
+# Remote deletion requires the advertised capability and exact old OID, sends
+# a zero target with the canonical empty PACK, and leaves local refs unchanged.
+assert "pushmode='DELETE'" in PUSH
+assert "deletecapable=1" in PUSH
+assert "remote does not advertise delete-refs" in PUSH
+assert "if pushmode='DELETE' then newpushoid=zeros" in PUSH
+assert "validpushref:" in PUSH
+assert "refs/tags/" in PUSH
 
 # Reachability walk is defined and invoked.
 assert "walk_commit:" in PUSH
