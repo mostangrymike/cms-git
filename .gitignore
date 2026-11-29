@@ -48,3 +48,8 @@ src/GITPONCE.EXEC
 src/GITPPROF.EXEC
 src/GITPSK.EXEC
 .codegraph/
+
+.projectmem/events.jsonl
+.projectmem/watch.pid
+.projectmem/watch.log
+.projectmem/structure.json
