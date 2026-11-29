@@ -17336,4 +17336,5 @@ in 6.56s, 6.64s, and 6.27s. `GIT BLAME` on B produced line provenance with a
 shallow boundary. On G, an ancestor blob available only in a PACK made BLAME
 fail; it now emits `GITWT: blame cannot read ancestor path` before failing
 closed. The 174-command host gate was rerun after every fix and passed in
-380.5 seconds.
+380.5 seconds. GitHub Actions run `46288671035` for commit `dd3b9f4` passed
+all six split jobs.
