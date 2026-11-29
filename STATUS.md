@@ -11,8 +11,8 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
 | Latest milestone | **M322** — CI split and reference-Git STATUS differential |
 | Latest commit | M317–M322 host implementation; see `git log -1 --oneline` |
 | Build | native `GITFIN` MODULE rebuilt on CMS with `SWEEP`/`PACKCHECK`; `GITWCHK` MODULE unchanged |
-| Host CI | 174-command local gate and Actions runs `46208992428`, `46288671035`, `46292528657` pass; all six split jobs succeed |
-| CMS target | LOG/DIFF/FSCK/BLAME qualified on G and B; `RESET --hard` qualified on G; REVERT fail-closed and REBASE no-op qualified on G; clean B clone remains 45.83s |
+| Host CI | 175-command local gate passes; Actions runs `46208992428`, `46288671035`, `46292528657` pass |
+| CMS target | LOG/DIFF/FSCK/BLAME qualified on G and B; `RESET --hard` qualified on G; recorded shallow root and fail-closed boundary verified on B |
 
 ## What is proven
 
@@ -62,6 +62,10 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
   mode merge `9F700C5C54E9AF5C99F40AAB1C2BDA4B3A2A2B71` and structural merge
   `CD2B4DB6AF4022F6193D28D98D7A62406D605B17`; both merge trees and the final
   restored state were verified.
+- M324 persists upload-pack `shallow` roots in `GITSHAL REPO` via `GITPOST`
+  and `GIT SHALLOW-SET`; `GITVREF` reports the recorded root and fails closed
+  for an unrecorded missing parent. CMS B verified boundary `BE43A71F...` and
+  `LOG MISSING PARENT NOT MARKED SHALLOW` for a wrong sidecar, then restored.
 - On 2026-11-29 CMS target runs qualified `RESET --hard` on G (7.17s to
   `HEAD~1`, 7.19s back), `REVERT` fail-closed on structural changes, and
   `REBASE` no-op plus no-state `--abort`. Refs, map, and all mapped workfiles
@@ -197,11 +201,9 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
   (`NOTES.md`). The final clean one-shot clone completed in 45.83s, below the
   120-second threshold. B holds the requested `main` clone; no cleanup was
   performed after the run.
-- M310 is narrow: the shallow boundary is inferred from the first absent
-  parent, because the client does not persist a Git shallow file. A
-  corrupted or pruned ancestor therefore ends the log the same way a real
-  depth-1 boundary does; only the start commit and packed-only ancestors
-  fail closed. Full history and `--unshallow` remain issue #215.
+- M324 removes inferred-boundary truncation where `GITSHAL REPO` exists, but
+  legacy repositories without the sidecar still use the M310 inference.
+  Full history, cold-store reads, and `--unshallow` remain unimplemented.
 - M309 is narrow: CMS text records only, bounded by the existing M303 ceilings
   (2,048 records and 65,536 LCS cells per side). It emits ordered line markers
   rather than Git-style unified hunk headers or context lines, and ignores

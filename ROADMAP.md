@@ -62,10 +62,10 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 
 | Item | Status | Notes |
 |---|---|---|
-| `fsck`-equivalent sweep | Narrow | M320 re-hashes every loose object and raw PACK, then verifies every REF2 target. It preserves a unique inventory artifact. Graph reachability, dangling classification, custom stage/index audits, and persisted shallow roots remain. Host-proven only. |
+| `fsck`-equivalent sweep | Narrow | M320 re-hashes every loose object and raw PACK, then verifies every REF2 target and preserves a unique inventory artifact. M324 persists shallow roots and LOG consumes them; FSCK does not yet read `GITSHAL REPO`. Graph reachability, dangling classification, and custom stage/index audits remain. |
 | Alternates / shared store | Missing | — |
 | Incremental repack | Narrow | M299 GC + `REPACK`; no incremental policy. |
-| Depth-1 history boundary | Narrow | M311 sends `deepen 1` on clone; M310 stops `GIT LOG` at the first absent first-parent commit and reports `LOG SHALLOW BOUNDARY <oid>` with RC 0. The boundary is inferred, not persisted; full history and `--unshallow` remain missing. |
+| Depth-1 history boundary | Narrow | M311 sends `deepen 1`; M324 persists upload-pack `shallow` roots in `GITSHAL REPO` through `GIT SHALLOW-SET`/`SHALLOW-LIST` and `GITPOST`. LOG reports the recorded root and fails closed for an unrecorded missing parent. CMS B verified boundary `BE43A71F...` and fail-closed `LOG MISSING PARENT NOT MARKED SHALLOW`. Full history and `--unshallow` remain missing. |
 
 ## 6. CI and tests — [#217](https://github.com/mostangrymike/cms-git/issues/217)
 

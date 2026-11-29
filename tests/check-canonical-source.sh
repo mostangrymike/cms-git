@@ -1261,10 +1261,15 @@ if ("if result='MISSING' then do\n"
 readobj = section('readllobj:\n', '/* Extract tree, first parent')
 for token in ("'STATE GITPACKS REPO' ll_ofm",
               "'PIPE CMS EXEC GIT --FM' ll_ofm 'VERIFY-OBJECT' ll_id",
-              "then return 'PACKED'", "return 'MISSING'",
+              "then return 'PACKED'", "call llmissing",
               "ll_looserc=rc", "ll_proberc=rc"):
     if token not in readobj:
         raise SystemExit(f'M260 packed-ancestor guard missing {token!r}')
+shallow = section('shallowmarked:\n', '/* Read and verify one loose object')
+for token in ("STATE GITSHAL REPO", "return 'YES'", "return 'NO'",
+              "return 'ABSENT'", "return 'SHALLOW'", "return 'UNMARKED'"):
+    if token not in shallow:
+        raise SystemExit(f'M260 shallow-root guard missing {token!r}')
 print('M260 LOG LOOSE FALLBACK SOURCE GUARDS PASS 16')
 
 parse = section('parsecommit:\n', '/* Emit the COMMIT metadata')

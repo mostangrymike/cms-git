@@ -17365,3 +17365,26 @@ the PROCEDURE now exposes `objectfm`. The 174-command host gate was rerun and
 passed in 383.1 seconds.
 
 GitHub Actions run `46292528657` for commit `46e8d24` passed all six jobs.
+
+## M324 — persisted shallow roots
+
+`GITPOST` now captures upload-pack `shallow <oid>` pkt-lines, decodes the ASCII
+OID through `asciitocms`, and writes `GITSHAL REPO` as `SHAL1 <count>` plus
+`OID <40hex>` records. `GIT SHALLOW-SET` and `GIT SHALLOW-LIST` write and read
+the same format for migration and inspection; `checkrepotarget` reserves the
+new sidecar name. CMS file IDs are limited to eight characters, hence the
+short `GITSHAL` stem.
+
+`GITVREF` reads the sidecar in `shallowmarked`. A recorded missing parent
+returns `SHALLOW`, an unrecorded missing parent with a sidecar returns
+`UNMARKED` and fails the LOG with `LOG MISSING PARENT NOT MARKED SHALLOW`, and
+a repository without the sidecar keeps the legacy inferred boundary. LOG
+reports the recorded shallow root OID rather than the last visited child.
+
+On CMS B, `GIT --FM B SHALLOW-SET BE43A71F...` plus `SHALLOW-LIST` produced the
+expected sidecar, and `LOG --oneline -3` reported
+`LOG SHALLOW BOUNDARY BE43A71F4C6030A0D8D3649DFDFE478409D03A10`. Replacing
+the sidecar with a wrong OID produced RC 8 and the explicit unmarked-parent
+diagnostic; the correct sidecar was restored. The 175-command local gate
+passed in 381.1 seconds. The cold raw-PACK reader and `--unshallow` remain
+follow-up work.

@@ -5,6 +5,11 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Add M324 persisted shallow roots: `GITPOST` captures upload-pack `shallow`
+  OIDs into `GITSHAL REPO`; `GIT SHALLOW-SET`/`SHALLOW-LIST` write and inspect
+  the sidecar; LOG reports the recorded root and fails closed when a missing
+  parent is not recorded. Legacy repositories without the sidecar keep the
+  inferred boundary.
 - Fix three CMS-target defects in M319: inherit the mapped workfile filemode
   for new files during hard reset, report unavailable reset target commits,
   and expose `objectfm` through `resolvestart` so branch-name revision

@@ -17,9 +17,11 @@ The command preserves all objects and PACK files. It writes a uniquely named
 repacks, erases, releases extents, or changes the selected minidisk.
 
 This first sweep does not yet prove complete graph reachability, classify
-dangling objects, or validate custom `STAGE`/`INDEX` pairs. It also cannot
-distinguish a genuine shallow boundary from a missing parent because no
-persisted shallow file exists. Those limits remain explicit in `ROADMAP.md`.
+dangling objects, or validate custom `STAGE`/`INDEX` pairs. Since M324, upload-pack `shallow` lines are persisted in `GITSHAL REPO` and
+the LOG walk reports `LOG SHALLOW BOUNDARY` only for recorded roots. A missing
+parent with a shallow file present now fails closed. The cold-store reader,
+graph reachability, dangling classification, and `STAGE`/`INDEX` audit remain
+unimplemented. Those limits stay explicit in `ROADMAP.md`.
 
 ## Measured block usage
 
@@ -68,8 +70,8 @@ Use two minidisks with one repository remaining on its selected minidisk:
 5. Add ordered multi-minidisk lookup with an explicit duplicate-copy policy.
 6. Teach LOG, DIFF, BLAME, and ancestry walks to read packed ancestors instead
    of failing closed at a loose-only boundary.
-7. Persist shallow roots written from upload-pack `shallow` lines so FSCK can
-   separate expected truncation from corruption.
+7. Persist shallow roots (`GITSHAL REPO`, done in M324) so FSCK can separate
+   expected truncation from corruption; the FSCK consumer is still pending.
 
 A raw PACK plus compact index is the preferred first implementation. It uses
 roughly 1,431 blocks for the current full compressed history before index

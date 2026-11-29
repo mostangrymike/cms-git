@@ -345,6 +345,8 @@ jobs:
         run: python3 tests/test-m309-content-diff.py
       - name: Test LOG oneline and graph formats
         run: python3 tests/test-log-format.py
+      - name: Test persisted shallow roots
+        run: python3 tests/test-shallow-roots.py
       - name: Test revision diff and statistics
         run: python3 tests/test-revision-diff.py
       - name: Test M315 direct native import

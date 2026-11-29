@@ -6,6 +6,11 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 VREF = (ROOT / "src" / "GITVREF.EXEC").read_text()
+GIT = (ROOT / "src" / "GIT.EXEC").read_text()
+for token in ("if command = 'SHALLOW-SET' then do",
+              "if command = 'SHALLOW-LIST' then do",
+              "ns.15='GITSHAL REPO'", "do nsi=1 to 15"):
+    assert token in GIT, token
 
 
 def section(start, end):
@@ -35,13 +40,22 @@ objectdisk:
 readllobj:
  if left(obj.ll_id,4)='OBJ.' then do
   if packed.ll_id=1 then return 'PACKED'
-  return 'MISSING'
+  call shallowmarked
+  if result='YES' then return 'SHALLOW'
+  if result='NO' then return 'UNMARKED'
+  if result='ABSENT' then return 'MISSING'
+  return 'ERROR'
  end
  rlo_type='COMMIT'
  rlo_hex=obj.ll_id
  rlo_size=size.ll_id
  call parsecommit
  return result
+shallowmarked:
+ if shallowmode='YES' & shallowoid=ll_id then return 'YES'
+ if shallowmode='NO' then return 'NO'
+ if shallowmode='ERROR' then return 'ERROR'
+ return 'ABSENT'
 verifylltree:
  return 'OK'
 emitverified:
@@ -64,13 +78,16 @@ def commit(parents, subject):
     return raw
 
 
-def run(start, objects, depth, *, graph=False, oneline=False, packed=()):
+def run(start, objects, depth, *, graph=False, oneline=False, packed=(),
+        shallow_mode='ABSENT', shallow_oid=''):
     lines = [
         "parse arg .",
         f"oid='{start}'",
         f"depth={depth}",
         f"loggraph={1 if graph else 0}",
         f"logoneline={1 if oneline else 0}",
+        f"shallowmode='{shallow_mode}'",
+        f"shallowoid='{shallow_oid}'",
     ]
     for index, (oid, raw) in enumerate(objects.items(), 1):
         lines.append(f"id{index}='{oid}'")
@@ -172,8 +189,24 @@ expect(run(duplicate, dup_objects, 1, graph=True, oneline=True), [
     "RC OK",
 ])
 
+assert "shallowmarked:" in VREF
+assert "STATE GITSHAL REPO" in VREF
+assert "LOG MISSING PARENT NOT MARKED SHALLOW" in VREF
 missing = "12" * 20
 shallow_objects = {child: commit([missing], b"shallow child\n")}
+expect(run(child, shallow_objects, 5, oneline=True,
+           shallow_mode='YES', shallow_oid=missing), [
+    "LOG LOOSE SNAPSHOTS VERIFIED",
+    f"LOG SHALLOW BOUNDARY {missing}",
+    "LOG ONELINE BEGIN",
+    f"LOG ONELINE {child[:8]} shallow child",
+    "LOG ONELINE NODES 1",
+    "LOG ONELINE END",
+    "RC OK",
+])
+rc, output = run(child, shallow_objects, 5, oneline=True, shallow_mode='NO')
+assert rc == 8, output
+assert "LOG MISSING PARENT NOT MARKED SHALLOW " + missing in output, output
 expect(run(child, shallow_objects, 5, oneline=True), [
     "LOG LOOSE SNAPSHOTS VERIFIED",
     f"LOG SHALLOW BOUNDARY {child}",

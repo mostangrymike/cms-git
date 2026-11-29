@@ -434,6 +434,81 @@ if command = 'TAG' then do
    exit 0
 end
 
+/* Persisted shallow roots written from upload-pack "shallow" lines. */
+if command = 'SHALLOW-SET' then do
+   sslist.0=words(rest)
+   if sslist.0<1 | sslist.0>64 then do
+      say 'Usage: GIT SHALLOW-SET oid [oid ...]'
+      exit 4
+   end
+   drop sslist.
+   sslist.0=words(rest)
+   do ssi=1 to sslist.0
+      ssid=translate(word(rest,ssi))
+      if length(ssid)\=40 |,
+         verify(ssid,'0123456789ABCDEF')\=0 then do
+         say 'GIT: invalid shallow OID' ssid
+         exit 4
+      end
+      do ssj=1 to ssi-1
+         if sslist.ssj=ssid then do
+            say 'GIT: duplicate shallow OID' ssid
+            exit 4
+         end
+      end
+      sslist.ssi=ssid
+   end
+   'STATE GITSHAL REPO' objectfm
+   if rc\=28 then do
+      say 'GIT: GITSHAL REPO already exists'
+      exit 8
+   end
+   drop ss.
+   ss.0=0
+   ss.1='SHAL1 '||sslist.0
+   do ssi=1 to sslist.0
+      sspos=ssi+1
+      ss.sspos='OID '||sslist.ssi
+   end
+   ss.0=sslist.0+1
+   'EXECIO' ss.0 'DISKW GITSHAL REPO' objectfm,
+      '1 (STEM SS. FINIS'
+   if rc\=0 then exit 8
+   say 'SHALLOW ROOTS SET' sslist.0
+   exit 0
+end
+if command = 'SHALLOW-LIST' then do
+   if strip(rest)\='' then do
+      say 'Usage: GIT SHALLOW-LIST'
+      exit 4
+   end
+   drop sl.
+   sl.0=0
+   'EXECIO * DISKR GITSHAL REPO' objectfm '1 (STEM SL. FINIS'
+   if rc\=0 then do
+      say 'GIT: GITSHAL REPO not found'
+      exit 8
+   end
+   if sl.0<1 | words(sl.1)\=2 | word(sl.1,1)\='SHAL1' |,
+      datatype(word(sl.1,2),'W')\=1 | word(sl.1,2)<0 |,
+      word(sl.1,2)\=sl.0-1 then do
+      say 'GIT: invalid GITSHAL REPO'
+      exit 8
+   end
+   say 'SHALLOW HEADER' sl.1
+   do sli=2 to sl.0
+      if words(sl.sli)\=2 | word(sl.sli,1)\='OID' |,
+         length(word(sl.sli,2))\=40 |,
+         verify(word(sl.sli,2),'0123456789ABCDEF')\=0 then do
+         say 'GIT: invalid GITSHAL REPO'
+         exit 8
+      end
+      say 'SHALLOW OID' word(sl.sli,2)
+   end
+   say 'SHALLOW COUNT' sl.0-1
+   exit 0
+end
+
 /* Bounded porcelain LOG over the verified REF2 revision resolver. */
 if command = 'LOG' then do
     logdepth='16'
@@ -3830,7 +3905,8 @@ checkrepotarget:
    ns.12='GITTREE REPO'
    ns.13='GITMRG BLOB'
    ns.14='GITREB REPO'
-   do nsi=1 to 14
+   ns.15='GITSHAL REPO'
+   do nsi=1 to 15
       parse var ns.nsi nfn nft
       'STATE' nfn nft targetfm
       if rc=0 then do
