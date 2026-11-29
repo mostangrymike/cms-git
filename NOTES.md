@@ -17300,4 +17300,6 @@ Credential limitations and operational controls are documented in `SECURITY.md`.
 M322 splits CI into five jobs and adds a reference-Git STATUS porcelain v1
 differential. The local gate passed 174 commands in 375.7 seconds. Three
 GNU/Linux filesystem guards were not run on macOS and remain covered by Ubuntu
-Actions. No M317–M322 command has been target-qualified yet.
+Actions. GitHub Actions run `46208992428` for commit `fd77286` passed all six
+jobs. No M317–M322 command has been target-qualified yet; CMS FTP staging is
+blocked by the unavailable host `192.168.200.1` alias.

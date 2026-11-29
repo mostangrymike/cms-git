@@ -11,7 +11,7 @@ disagrees with this page, this page wins. Last updated 2026-11-28.
 | Latest milestone | **M322** — CI split and reference-Git STATUS differential |
 | Latest commit | M317–M322 host implementation; see `git log -1 --oneline` |
 | Build | native `GITFIN` and `GITWCHK` MODULEs built on CMS; new FSCK modes await target rebuild |
-| Host CI | 174-command local gate passes; three GNU/Linux filesystem guards remain Actions-only on macOS |
+| Host CI | 174-command local gate and GitHub Actions run `46208992428` pass; all six split jobs succeed |
 | CMS target | M317–M322 not target-qualified; prior clean B clone remains 45.83s with 224 objects / 209 files |
 
 ## What is proven
