@@ -2872,6 +2872,19 @@ if command = 'REBASE' then do
       say 'GIT REBASE: cannot persist rebase state; branch unchanged'
       exit 8
    end
+   'EXEC GIT --FM' objectfm 'RESET --hard' rebupstream
+   if rc\=0 then do
+      'EXEC GIT --FM' objectfm 'RESET --hard' reboriginal
+      rebrollback=rc
+      if rebrollback=0 then do
+         'EXEC GITWT --FM' objectfm 'REBASE-CLEAR'
+         if rc\=0 then,
+            say 'GIT REBASE: reset rolled back but state clear failed'
+      end
+      else say 'GIT REBASE: reset to upstream failed; rollback failed',
+          'so rebase state was retained'
+      exit 8
+   end
    do rebi=1 to rebcount
       'EXEC GIT --FM' objectfm 'CHERRY-PICK' rblist.rebi,
          '-m' 'Rebase_'||rblist.rebi

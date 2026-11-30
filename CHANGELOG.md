@@ -5,6 +5,11 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Qualify successful modify-only `REVERT` (2.32s) and multi-commit
+  non-interactive `REBASE` replay (2 commits, 6.24s) on CMS B disposable
+  scratch repo with clean status/log/refs/workfiles. Fix REBASE target blockers:
+  `GITWT` `writerebasestate` rejected valid state, and `GIT.EXEC` omitted the
+  required reset-to-upstream before cherry-pick replay.
 - Add M327 deepening: `GIT FETCH-PACK` and `GIT PULL` accept
   `DEPTH n`/`--unshallow`, replace the shallow sidecar through numbered
   backups, answer the server's shallow announcement with the required

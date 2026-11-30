@@ -123,6 +123,8 @@ router = router.replace(
     "'EXEC GIT --FM' objectfm 'CHERRY-PICK' rblist.rebi,\n"
     "         '-m' 'Rebase_'||rblist.rebi",
     "call replayone rblist.rebi")
+router = router.replace("'EXEC GIT --FM' objectfm 'RESET --hard' rebupstream",
+                        "call resetupstream")
 router = router.replace("'EXEC GIT --FM' objectfm 'RESET --hard' reboriginal",
                         "call resetoriginal")
 router = router.replace("'EXEC GITWT --FM' objectfm 'REBASE-CLEAR'",
@@ -132,7 +134,7 @@ router = re.sub(
     "say 'FF' rebbranch reboriginal rebupstream", router)
 driver = ("parse arg cli_rest\nrest=cli_rest\ncommand='REBASE'\nobjectfm='B'\n"
           "scenario='DIVERGED'\nstatepresent=0\nfailpick=0\nfailreset=0\n"
-          "pickcalls=0\n")
+          "failresetupstream=0\npickcalls=0\n")
 stubs = f"""
 resolveancestor:
  return '{UPSTREAM}'
@@ -172,6 +174,11 @@ replayone:
  if failpick=pickcalls then rc=8
  else rc=0
  return 'OK'
+resetupstream:
+ say 'RESET-UPSTREAM' rebupstream
+ if failresetupstream=1 then rc=8
+ else rc=0
+ return 'OK'
 resetoriginal:
  say 'RESET' reboriginal
  if failreset=1 then rc=8
@@ -202,6 +209,7 @@ assert output[:8] == [
     "QUEUE " + BASE, "QUEUE 2", "QUEUE " + C2, "QUEUE " + TIP,
 ], output
 assert output[8:] == [
+    "RESET-UPSTREAM " + UPSTREAM,
     "PICK " + C2, "PICK " + TIP, "CLEAR",
     "REBASE COMPLETE main " + TIP + " " + UPSTREAM + " 2",
 ], output

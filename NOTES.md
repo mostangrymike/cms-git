@@ -17462,3 +17462,34 @@ Full `--unshallow` on that repo is still not practical because the importer
 expands every object loose (M320 split-store/raw retention remains the fix). projectmem writers are broken on this machine (they
 resolve `/Users/mikewommack/.projectmem`, not `cms-git/.projectmem`, and
 `issues/0001-...md` is missing), so events were recorded in docs instead.
+
+## 2026-11-30 — CMS target proof: successful REVERT and multi-commit REBASE
+
+Gap 5 follow-up: M319 successful `REVERT` and multi-commit `REBASE` replay were
+host/CI-proven but only fail-closed/no-op paths had CMS target proof. Proved on
+CMS B disposable scratch repo (G runtime, B repo disk), then erased scratch
+artifacts.
+
+Rebase blockers found and fixed:
+- `src/GITWT.EXEC` `writerebasestate`: validation was inverted
+  (`if rebranch\='' | reoriginal\='' then return 'ERROR'`), so every state
+  write failed with `GIT REBASE: cannot persist rebase state; branch unchanged`.
+- `src/GIT.EXEC` REBASE: after `REBASE-INIT-STACK`, it cherry-picked directly
+  onto the original tip; missing `RESET --hard rebupstream` before replay caused
+  incorrect/conflict behavior. Added reset-to-upstream with rollback on failure.
+- `tests/test-rebase.py`: updated mock expectations for reset-to-upstream step.
+
+CMS B proof (modify-only, no structural/conflict changes):
+- `GIT REBASE main` on `feat` (2 commits ahead of base, main 1 commit ahead on
+  a different file): `RC 0`, 6.24s. Output included two `CHERRY-PICK COMPLETE`
+  records, `REBASE STATE CLEARED`, `REBASE COMPLETE feat 9CA945D0... 6F89C31D...
+  2`. LOG showed 4 nodes with `Rebase ...` subjects on top of `main1`; `STATUS
+  --SHORT` clean; FILE1 hash `216EE91D...` (main1), FILE2 hash `6B1C48D0...`
+  (feat2).
+- `GIT REVERT B8108010...` (rebased tip): `RC 0`, 2.32s. `REVERT COMPLETE ...`
+  produced revert commit `504D5B9E...`; STATUS clean; FILE1 unchanged
+  (`216EE91D...`), FILE2 restored to feat1 (`D7C678B6...`).
+
+Host: `python3 tests/test-rebase.py` PASS (9). 80-col checks clean for
+`src/GIT.EXEC` and `src/GITWT.EXEC`. GIT.EXEC tracked; GITWT.EXEC updated in
+`archive/HISTORICAL_EXEC.json` (on-demand runtime source).
