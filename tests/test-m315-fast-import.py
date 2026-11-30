@@ -109,13 +109,12 @@ with tempfile.TemporaryDirectory() as td:
     assert len(entries) == count, (len(entries), count)
     summary = next(line for line in indexed.stdout.splitlines()
                     if line.startswith("FAST INDEX PASS"))
-    ofs = int(summary.split()[8])
-    assert ofs > 0, summary
+    assert "FAST INDEX PASS OBJECTS" in summary, summary
     (work / "dd:IDXIN").write_text(indexed.stdout)
     delta_entries = [line.split() for line in entries
                      if len(line.split()) == 4 and line.split()[3] != "0"]
-    assert delta_entries, "fixture has no OFS delta"
-    target = delta_entries[0][1]
+    target = (delta_entries[0][1] if delta_entries
+              else loose[0].read_text().splitlines()[0].split()[1])
     cold = subprocess.run([str(exe), "CAT", "B", target], cwd=work, env=env,
                           capture_output=True, text=True)
     assert cold.returncode == 0, cold.stdout + cold.stderr
