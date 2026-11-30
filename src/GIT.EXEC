@@ -1217,17 +1217,36 @@ if command = 'FSCK' then do
       'SET CMSTYPE RT'
       if fsoidxrc=0 then do
          drop fsih.
-         'EXECIO 1 DISKR' fsfn 'OIDX' objectfm '1 (STEM FSIH.'
-         if rc\=0 | fsih.0\=1 | words(fsih.1)\=2 |,
+         'EXECIO * DISKR' fsfn 'OIDX' objectfm '1 (STEM FSIH. FINIS'
+         if rc\=0 | fsih.0<1 | words(fsih.1)\=2 |,
             word(fsih.1,1)\='IDX1' then do
             say 'GIT FSCK: invalid compact index for' fsfn
             exit 8
          end
-         if word(fsih.1,2)\=fspcobjects then do
+         fsixcount=word(fsih.1,2)
+         if datatype(fsixcount,'W')\=1 | fsixcount<0 |,
+            fsixcount\=fspcobjects | fsixcount\=fsih.0-1 then do
             say 'GIT FSCK: compact index count does not match PACK for' fsfn
             exit 8
          end
-         say 'FSCK INDEX' fsfn word(fsih.1,2)
+         do fsixi=2 to fsih.0
+            if words(fsih.fsixi)\=4 | word(fsih.fsixi,1)\='IDX' then do
+               say 'GIT FSCK: invalid compact index record in' fsfn
+               exit 8
+            end
+            fsixoid=translate(word(fsih.fsixi,2))
+            if length(fsixoid)\=40 |,
+               verify(fsixoid,'0123456789ABCDEF')\=0 then do
+               say 'GIT FSCK: invalid compact index OID in' fsfn
+               exit 8
+            end
+            if datatype(word(fsih.fsixi,3),'W')\=1 |,
+               datatype(word(fsih.fsixi,4),'W')\=1 then do
+               say 'GIT FSCK: invalid compact index offset in' fsfn
+               exit 8
+            end
+         end
+         say 'FSCK INDEX' fsfn fsixcount
       end
       else if fsoidxrc\=28 then do
          say 'GIT FSCK: cannot inspect compact index for' fsfn

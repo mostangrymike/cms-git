@@ -36,8 +36,9 @@ source = source.replace("'EXEC GITFFAST SWEEP' objectfm fslistfn",
 source = source.replace("'PIPE CMS EXEC GITFFAST PACKCHECK' objectfm fsfn '| STEM FSPC.'",
                         "call checkpack fsfn")
 source = source.replace("'STATE' fsfn 'OIDX' objectfm", "call oidxstate")
-source = source.replace("'EXECIO 1 DISKR' fsfn 'OIDX' objectfm '1 (STEM FSIH.'",
-                        "call oidxread")
+source = source.replace(
+    "'EXECIO * DISKR' fsfn 'OIDX' objectfm '1 (STEM FSIH. FINIS'",
+    "call oidxread")
 source = source.replace("'STATE GITSHAL REPO' objectfm", "call shalstate")
 source = source.replace("'EXECIO * DISKR GITSHAL REPO' objectfm '1 (STEM FSSH. FINIS'",
                         "call shalread")
@@ -82,9 +83,17 @@ checkpack:
  end
  return 'OK'
 oidxread:
- fsih.0=1
- if oidxmode=1 then fsih.1='IDX1 8'
- else fsih.1='IDX1 9'
+ if oidxmode=1 then do
+  fsih.0=1
+  fsih.1='IDX1 8'
+ end
+ else do
+  fsih.0=10
+  fsih.1='IDX1 9'
+  do i=2 to 10
+   fsih.i='IDX '||copies(d2x(i),40) '0 0'
+  end
+ end
  rc=0
  return 'OK'
 oidxstate:

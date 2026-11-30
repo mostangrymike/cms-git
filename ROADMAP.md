@@ -62,7 +62,7 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 
 | Item | Status | Notes |
 |---|---|---|
-| `fsck`-equivalent sweep | Narrow | M320 re-hashes every loose object and raw PACK, then verifies every REF2 target and preserves a unique inventory artifact. M324 persists shallow roots; M326 validates `GITSHAL REPO` and each compact `OIDX` count inside FSCK. Graph reachability, dangling classification, and deep index content reconciliation remain. |
+| `fsck`-equivalent sweep | Narrow | M320 re-hashes every loose object and raw PACK, then verifies every REF2 target and preserves a unique inventory artifact. M324 persists shallow roots; M326 validates `GITSHAL REPO` and each compact `OIDX` count inside FSCK. Graph reachability, dangling classification, and per-entry index content reconciliation remain; M329 validates IDX record format/count/offsets. |
 | Alternates / shared store | Missing | — |
 | Incremental repack | Narrow | M299 GC + `REPACK`; no incremental policy. |
 | Depth-1 history boundary | Narrow | M311 sends `deepen 1`; M324 persists upload-pack `shallow` roots in `GITSHAL REPO` through `GIT SHALLOW-SET`/`SHALLOW-LIST` and `GITPOST`. LOG reports the recorded root and fails closed for an unrecorded missing parent. CMS B verified boundary `BE43A71F...` and fail-closed `LOG MISSING PARENT NOT MARKED SHALLOW`. Full history and `--unshallow` remain missing. |
