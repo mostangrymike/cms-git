@@ -1,18 +1,18 @@
 # Status
 
 **Canonical current-state file for `cms-git`.** If any other document
-disagrees with this page, this page wins. Last updated 2026-11-29.
+disagrees with this page, this page wins. Last updated 2026-11-30.
 
 ## Right now
 
 | Field | Value |
 |---|---|
 | Branch | `main` |
-| Latest milestone | **M322** — CI split and reference-Git STATUS differential |
-| Latest commit | M317–M322 host implementation; see `git log -1 --oneline` |
-| Build | native `GITFIN` MODULE rebuilt on CMS with `SWEEP`/`PACKCHECK`; `GITWCHK` MODULE unchanged |
-| Host CI | 175-command local gate passes; Actions runs `46208992428`, `46288671035`, `46292528657`, `46317883456`, `46332197231` pass |
-| CMS target | LOG/DIFF/FSCK/BLAME qualified on G and B; `RESET --hard` qualified on G; recorded shallow root and fail-closed boundary verified on B |
+| Latest milestone | **M329** — packed-only ancestor reads for DIFF/BLAME |
+| Latest commit | `dd3488c fix: keep FSCK under 120s; skip slow reachability prototype` |
+| Build | native `GITFIN`/`GITWCHK` MODULEs on CMS as previously deployed; GITWT/GITVREF/GIT EXEC runtime updated on G for M329 |
+| Host CI | Actions pass through `46485172812` (d7ee70c); c4ac6ef pending verification |
+| CMS target | LOG/DIFF/FSCK/BLAME/RESET--hard/REVERT/REBASE qualified on G or B per NOTES; M329 packed-only BLAME+revision DIFF verified on CMS B scratch; M321 transport target-proof pending |
 
 ## What is proven
 
