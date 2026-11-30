@@ -6,9 +6,12 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 ## Unreleased
 
 - Add narrow `GITIGNOR REPO` support for untracked STATUS scan: comments, literal names, `*`/`?` globs, and `!` negation. CMS B verified ignored `B.TXT` suppressed in `STATUS --SHORT --untracked-files=B`.
-- Extend `GIT FSCK`: validate compact IDX record format/count/offsets. A
-  reachability/dangling walk prototype was tested on CMS G but exceeded the
-  120s budget; it is currently skipped pending a fast native/helper path.
+- Extend `GIT FSCK`: validate compact IDX record format/count/offsets and,
+  when compact OIDX exists and time budget allows, run native
+  `GITFIN IDXCHECK` to PACK-READ-verify every index entry (CMS A: S4PACK
+  8/8 PASS, 0.91s). A reachability/dangling walk prototype was tested on CMS
+  G but exceeded the 120s budget; it is currently skipped pending a fast
+  native/helper path.
 - Fix packed-only ancestor reads for revision DIFF and BLAME: `readloose`
   parses the FULL flag as arg(2), `readrestoreblob` reads packed blobs through
   `readloose`, and VERIFY-OBJECT scans in `GITWT`/`GITVREF`/`GIT.EXEC` tolerate

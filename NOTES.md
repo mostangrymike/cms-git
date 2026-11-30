@@ -17520,3 +17520,17 @@ Host: `python3 tests/test-rebase.py` PASS (9). 80-col checks clean for
 - CMS B scratch: GITIGNOR with `B.TXT` and `*.LOG` suppressed B.TXT from
   STATUS --SHORT --untracked-files=B; A.TXT remained clean. Artifacts cleaned.
 - Host guard: `tests/test-gitignore.py` PASS 5.
+
+## GITFIN IDXCHECK native index reconciliation (2026-11-30)
+
+- Added `GITFIN IDXCHECK fm`: reads dd:IDXIN (compact IDX1/IDX) and dd:PACKIN,
+  resolves every index entry via `cat_resolve`, reports `FSCK IDXCHK n OF m`
+  and `FSCK IDXCHK PASS m`. Fast native path for per-entry PACK-READ
+  reconciliation.
+- Wired into `GIT.EXEC FSCK`: when compact OIDX exists and elapsed <=90s,
+  FILEDEF IDXIN/PACKIN and run IDXCHECK; failure exits 8.
+- CMS build: GCCE+ASSEMBLE+LOAD GITFIN GITCAPI GITINFA+GENMOD on A, copied to G.
+  Backups: GITFIN M329BK A/G.
+- CMS A: S4PACK (8 objects) INDEX+IDXCHECK PASS 8, 0.91s. CMS G: FSCK RC 0,
+  69.9s (no OIDX files on G so IDXCHECK path dormant; format validation still active).
+- Host: GITFIN.C compiles with -DGITFIN_HOST.

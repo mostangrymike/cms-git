@@ -1248,6 +1248,26 @@ if command = 'FSCK' then do
                exit 8
             end
          end
+         fsel=time('S')-fsstart; if fsel<0 then fsel=fsel+86400
+         if fsel<=90 then do
+            'FILEDEF IDXIN DISK' fsfn 'OIDX' objectfm
+            'FILEDEF PACKIN DISK' fsfn 'PACK' objectfm
+            drop fsic.
+            fsic.0=0
+            'PIPE CMS GITFIN IDXCHECK' objectfm '| STEM FSIC.'
+            fsicrc=rc
+            'FILEDEF IDXIN CLEAR'
+            'FILEDEF PACKIN CLEAR'
+            fsicok=0
+            do fsici=1 to fsic.0
+               if word(fsic.fsici,1)='FSCK' & word(fsic.fsici,2)='IDXCHK' &,
+                  word(fsic.fsici,3)='PASS' then fsicok=1
+            end
+            if fsicrc\=0 | fsicok\=1 then do
+               say 'GIT FSCK: compact index PACK-READ failed for' fsfn
+               exit 8
+            end
+         end
          say 'FSCK INDEX' fsfn fsixcount
       end
       else if fsoidxrc\=28 then do

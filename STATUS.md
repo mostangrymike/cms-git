@@ -10,7 +10,7 @@ disagrees with this page, this page wins. Last updated 2026-11-30.
 | Branch | `main` |
 | Latest milestone | **M329** — packed-only ancestor reads for DIFF/BLAME |
 | Latest commit | `dd3488c fix: keep FSCK under 120s; skip slow reachability prototype` |
-| Build | native `GITFIN`/`GITWCHK` MODULEs on CMS as previously deployed; GITWT/GITVREF/GIT EXEC runtime updated on G for M329 |
+| Build | GITFIN MODULE rebuilt on CMS (A/G) with IDXCHECK; GITWCHK unchanged; GITWT/GITVREF/GIT EXEC runtime updated on G |
 | Host CI | Actions pass through `46485172812` (d7ee70c); c4ac6ef pending verification |
 | CMS target | LOG/DIFF/FSCK/BLAME/RESET--hard/REVERT/REBASE qualified on G or B per NOTES; M329 packed-only BLAME+revision DIFF verified on CMS B scratch; M321 transport target-proof pending |
 

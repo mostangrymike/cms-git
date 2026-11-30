@@ -418,6 +418,217 @@ static int loose_object_size(FILE *f,unsigned long *size) {
   return fields==1&&*size<=OBJMAXSZ;
 }
 
+static int read_loose_body(char fm,const char *oid,int *typeout,
+                           unsigned char **bodyout,unsigned long *sizeout) {
+  FILE *obj;
+  char path[96];
+  unsigned long size;
+  unsigned char *body;
+  *typeout=0; *bodyout=0; *sizeout=0;
+  if(!object_path(path,sizeof path,oid,fm)) return 0;
+  obj=fopen(path,"r");
+  if(!obj) return -1;
+  if(!loose_object_size(obj,&size)) { fclose(obj); return 0; }
+  body=(unsigned char *)malloc((size_t)(size?size:1));
+  if(!body) { fclose(obj); return 0; }
+  rewind(obj);
+  if(!verify_loose_file(obj,oid,typeout,&size,body)) {
+    fclose(obj); free(body); return 0;
+  }
+  if(fclose(obj)!=0) { free(body); return 0; }
+  *bodyout=body; *sizeout=size;
+  return 1;
+}
+
+#define REACHMAX 40000UL
+struct rnode { char oid[41]; unsigned char seen; unsigned char loose; };
+
+static unsigned long rhash(const char *s) {
+  unsigned long h=2166136261UL;
+  while(*s) { h^=(unsigned char)*s++; h*=16777619UL; }
+  return h;
+}
+
+static struct rnode *rfind(struct rnode *tab,unsigned long cap,
+                           const char *oid) {
+  unsigned long i=rhash(oid)%cap, start=i;
+  do {
+    if(!tab[i].oid[0]) return &tab[i];
+    if(strcmp(tab[i].oid,oid)==0) return &tab[i];
+    i=(i+1)%cap;
+  } while(i!=start);
+  return 0;
+}
+
+static int rmark(struct rnode *tab,unsigned long cap,const char *oid,
+                 unsigned char loose) {
+  struct rnode *n=rfind(tab,cap,oid);
+  if(!n) return 0;
+  if(!n->oid[0]) { strcpy(n->oid,oid); n->seen=0; n->loose=0; }
+  if(loose) n->loose=1;
+  return 1;
+}
+
+static int rseen(struct rnode *tab,unsigned long cap,const char *oid) {
+  struct rnode *n=rfind(tab,cap,oid);
+  return n && n->oid[0] && n->seen;
+}
+
+static int rsetseen(struct rnode *tab,unsigned long cap,const char *oid) {
+  struct rnode *n=rfind(tab,cap,oid);
+  if(!n || !n->oid[0]) return 0;
+  n->seen=1; return 1;
+}
+
+static int packed_has_oid(char fm,const char *oid) {
+  FILE *f; char path[96], line[256], fnoid[41];
+  unsigned long count=0,n=0;
+  /* scan OIDX files listed in OIDXIN */
+  f=fopen("dd:OIDXIN","r");
+  if(!f) return 0;
+  while(linein(f,line,sizeof line)) {
+    FILE *ix; char ixline[256], ixoid[41]; unsigned long ic=0,in=0;
+    if(!object_path(path,sizeof path,line,fm)) {
+      /* try direct name: line is FN8 */
+    }
+    /* OIDXIN gives FN8 of OIDX file */
+    sprintf(path,"%.8s.OIDX.%c",line,fm);
+    ix=fopen(path,"r");
+    if(!ix) continue;
+    ic=0; in=0;
+    while(fgets(ixline,sizeof ixline,ix)) {
+      unsigned long p,b;
+      if(strncmp(ixline,"IDX1 ",5)==0) { sscanf(ixline+5,"%lu",&ic); continue; }
+      if(strncmp(ixline,"IDX ",4)!=0) continue;
+      if(sscanf(ixline+4,"%40s %lu %lu",ixoid,&p,&b)==3) {
+        if(strcmp(ixoid,oid)==0) { fclose(ix); fclose(f); return 1; }
+      }
+    }
+    fclose(ix);
+  }
+  fclose(f);
+  return 0;
+}
+
+static void reach_enqueue(char (*q)[41],unsigned long *tail,
+                          unsigned long cap,struct rnode *tab,
+                          unsigned long tcap,const char *oid) {
+  struct rnode *n=rfind(tab,tcap,oid);
+  if(!n || !n->oid[0]) return;
+  if(n->seen) return;
+  if(*tail>=cap) return;
+  strcpy(q[*tail],oid); (*tail)++;
+}
+
+static int reach_objects(char fm) {
+  FILE *f;
+  char line[256], oid[41], (*queue)[41]=0;
+  struct rnode *tab=0;
+  unsigned long tcap=65537UL, qcap=REACHMAX, qhead=0,qtail=0;
+  unsigned long reachable=0,dangling=0,loosecount=0,i;
+  int ok=0;
+  tab=(struct rnode *)calloc((size_t)tcap,sizeof *tab);
+  queue=(char (*)[41])malloc((size_t)qcap*sizeof *queue);
+  if(!tab||!queue) { puts("FSCK REACH ALLOC FAIL"); goto done; }
+
+  /* load loose OIDs */
+  f=fopen("dd:OIDIN","r");
+  if(!f) { perror("OIDIN"); goto done; }
+  while(linein(f,line,sizeof line)) {
+    if(strlen(line)==40) { rmark(tab,tcap,line,1); loosecount++; }
+    else if(strlen(line)==8) { /* short form - expand? skip */ }
+  }
+  fclose(f);
+
+  /* roots */
+  f=fopen("dd:ROOTSIN","r");
+  if(f) {
+    while(linein(f,line,sizeof line)) {
+      if(strlen(line)!=40) continue;
+      if(!rfind(tab,tcap,line) || !rfind(tab,tcap,line)->oid[0])
+        rmark(tab,tcap,line,0);
+      reach_enqueue(queue,&qtail,qcap,tab,tcap,line);
+    }
+    fclose(f);
+  }
+
+  while(qhead<qtail && reachable<REACHMAX) {
+    unsigned char *body=0; unsigned long size=0; int type=0,rc;
+    char cur[41];
+    strcpy(cur,queue[qhead++]);
+    if(rseen(tab,tcap,cur)) continue;
+    rsetseen(tab,tcap,cur);
+    reachable++;
+    rc=read_loose_body(fm,cur,&type,&body,&size);
+    if(rc==-1) {
+      /* not loose - if in packed index, treat as existing but don't expand */
+      if(packed_has_oid(fm,cur)) { continue; }
+      /* missing; report but continue */
+      printf("FSCK REACH MISSING %s\n",cur);
+      continue;
+    }
+    if(rc==0) { printf("FSCK REACH FAIL %s\n",cur); goto done; }
+    if(type==1) { /* commit */
+      unsigned long p=0;
+      while(p<size) {
+        unsigned long e=p; while(e<size && body[e]!='\n') e++;
+        if(e==p) break;
+        if(e-p==45 && memcmp(body+p,"tree ",5)==0) {
+          char h[41]; unsigned long k;
+          for(k=0;k<40;k++) h[k]=body[p+5+k]; h[40]=0;
+          rmark(tab,tcap,h,0); reach_enqueue(queue,&qtail,qcap,tab,tcap,h);
+        } else if(e-p==47 && memcmp(body+p,"parent ",7)==0) {
+          char h[41]; unsigned long k;
+          for(k=0;k<40;k++) h[k]=body[p+7+k]; h[40]=0;
+          rmark(tab,tcap,h,0); reach_enqueue(queue,&qtail,qcap,tab,tcap,h);
+        }
+        p=e+1;
+      }
+    } else if(type==2) { /* tree */
+      unsigned long p=0;
+      while(p<size) {
+        unsigned long sp=p, nul;
+        while(sp<size && body[sp]!=' ') sp++;
+        if(sp>=size) break;
+        nul=sp+1;
+        while(nul<size && body[nul]!=0) nul++;
+        if(nul+20>size) break;
+        {
+          char h[41]; unsigned long k;
+          for(k=0;k<20;k++) sprintf(h+k*2,"%02X",body[nul+1+k]);
+          h[40]=0;
+          rmark(tab,tcap,h,0); reach_enqueue(queue,&qtail,qcap,tab,tcap,h);
+        }
+        p=nul+21;
+      }
+    } else if(type==4) { /* tag */
+      unsigned long p=0;
+      while(p<size) {
+        unsigned long e=p; while(e<size && body[e]!='\n') e++;
+        if(e-p==47 && memcmp(body+p,"object ",7)==0) {
+          char h[41]; unsigned long k;
+          for(k=0;k<40;k++) h[k]=body[p+7+k]; h[40]=0;
+          rmark(tab,tcap,h,0); reach_enqueue(queue,&qtail,qcap,tab,tcap,h);
+        }
+        if(e==p) break;
+        p=e+1;
+      }
+    }
+    free(body);
+  }
+  for(i=0;i<tcap;i++) {
+    if(tab[i].oid[0] && tab[i].loose && !tab[i].seen) dangling++;
+  }
+  printf("FSCK REACHABLE %lu\n",reachable);
+  printf("FSCK DANGLING LOOSE %lu\n",dangling);
+  if(qtail>=qcap) printf("FSCK REACH LIMIT %lu\n",qcap);
+  printf("FSCK REACH PASS\n");
+  ok=1;
+ done:
+  free(tab); free(queue);
+  return ok?0:8;
+}
+
 static int sweep_loose(char fm) {
   FILE *list,*obj;
   unsigned char *body=NULL,*grown;
@@ -842,6 +1053,67 @@ static int cat_resolve(struct idxent *ix,unsigned long count,unsigned long k,
  return 1;
 }
 
+static int idxcheck(char fm) {
+ FILE *f;
+ char line[256];
+ unsigned long bytes,count=0,n=0,k,i,sz=0,ver=0,num=0;
+ unsigned char *pack=0,*body=0;
+ struct idxent *ix=0;
+ int fields,type=0,ok=0;
+ (void)fm;
+ ix=(struct idxent *)malloc((size_t)IDXMAX*sizeof *ix);
+ if(!ix) { puts("FAST IDXCHK INDEX ALLOC FAIL"); return 8; }
+ f=fopen("dd:IDXIN","r");
+ if(!f) { perror("IDXIN"); free(ix); return 8; }
+ while(fgets(line,sizeof line,f)) {
+  if(strncmp(line,"IDX1 ",5)==0) {
+   if(sscanf(line+5,"%lu",&count)!=1||count<1||count>IDXMAX) {
+    fclose(f); free(ix); puts("FAST IDXCHK INDEX HEADER FAIL"); return 8;
+   }
+   continue;
+  }
+  if(strncmp(line,"IDX ",4)!=0) continue;
+  if(n>=count) { fclose(f); free(ix); puts("FAST IDXCHK OVERFLOW"); return 8; }
+  fields=sscanf(line+4,"%40s %lu %lu",ix[n].oid,&ix[n].pos,&ix[n].base);
+  if(fields!=3||strlen(ix[n].oid)!=40) {
+   fclose(f); free(ix); puts("FAST IDXCHK RECORD FAIL"); return 8;
+  }
+  ix[n].num=n; n++;
+ }
+ fclose(f);
+ if(n!=count) { free(ix); puts("FAST IDXCHK COUNT FAIL"); return 8; }
+ f=fopen("dd:PACKIN","r");
+ if(!f) { perror("PACKIN"); free(ix); return 8; }
+ if(!scan_size(f,&bytes)) {
+  fclose(f); free(ix); puts("FAST IDXCHK SIZE FAIL"); return 8;
+ }
+ fclose(f);
+ pack=(unsigned char *)malloc((size_t)bytes);
+ if(!pack) { free(ix); puts("FAST IDXCHK PACK ALLOC FAIL"); return 8; }
+ f=fopen("dd:PACKIN","r");
+ if(!f) { free(pack); free(ix); return 8; }
+ if(!load_pack(f,pack,bytes)) {
+  fclose(f); free(pack); free(ix);
+  puts("FAST IDXCHK LOAD FAIL"); return 8;
+ }
+ fclose(f);
+ if(bytes<32) {
+  free(pack); free(ix); puts("FAST IDXCHK PACK SMALL"); return 8;
+ }
+ for(k=0;k<count;k++) {
+  body=0; sz=0; type=0;
+  if(!cat_resolve(ix,count,k,pack,bytes-20,&body,&sz,&type,0)) {
+   printf("FAST IDXCHK FAIL %s\n",ix[k].oid);
+   free(pack); free(ix); return 8;
+  }
+  free(body);
+  if((k+1)%500==0 || k+1==count) printf("FSCK IDXCHK %lu OF %lu\n",k+1,count);
+ }
+ printf("FSCK IDXCHK PASS %lu\n",count);
+ free(pack); free(ix);
+ return 0;
+}
+
 static int cat_object(char fm,const char *want) {
  FILE *f;
  char line[256];
@@ -932,6 +1204,7 @@ int main(int argc,char **argv) {
    if(strcmp(argv[1],"PACKCHECK")==0) return import_direct(argv[2][0],0,0);
    if(strcmp(argv[1],"INDEX")==0) return import_direct(argv[2][0],0,1);
    if(strcmp(argv[1],"SWEEP")==0) return sweep_loose(argv[2][0]);
+   if(strcmp(argv[1],"IDXCHECK")==0) return idxcheck(argv[2][0]);
   }
   if(argc==4&&strcmp(argv[1],"CAT")==0&&
      argv[2][0]>='A'&&argv[2][0]<='Z'&&argv[2][1]==0) {
