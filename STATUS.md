@@ -81,8 +81,9 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
   and compares every compact index count with its PACK. On CMS B, a 3-commit
   fixture with eight packed-only objects logged in 17.67s with the same three
   subjects as the loose run; FSCK passed in 42.29s with
-  `FSCK SHALLOW ROOTS 1` and `FSCK INDEX PULLNX01 224`. DIFF and BLAME still
-  fail closed at packed-only ancestors.
+  `FSCK SHALLOW ROOTS 1` and `FSCK INDEX PULLNX01 224`. A 2026-11-30 packed-only
+  B scratch verified revision DIFF and BLAME over objects with no loose GITOBJ
+  copies; see NOTES M329.
 - M324 persists upload-pack `shallow` roots in `GITSHAL REPO` via `GITPOST`
   and `GIT SHALLOW-SET`; `GITVREF` reports the recorded root and fails closed
   for an unrecorded missing parent. CMS B verified boundary `BE43A71F...` and
@@ -229,10 +230,12 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
   performed after the run.
 - M324 removes inferred-boundary truncation where `GITSHAL REPO` exists, but
   legacy repositories without the sidecar still use the M310 inference.
-  M326 reads packed commits, trees, and blobs for LOG, but `DIFF` and `BLAME`
-  still fail closed at packed-only ancestors. M327 implements deepen/unshallow request and sidecar refresh; fetched packs
-  are still expanded loose, so full unshallow is limited by loose-store
-  disk/time on large repositories.
+  M329 fixes packed-only ancestor reads for revision DIFF and BLAME: readloose
+  accepts the FULL flag as arg(2), readrestoreblob reads packed blobs, and
+  VERIFY-OBJECT scans tolerate extra CMS message lines. CMS B scratch verified
+  packed-only BLAME and revision DIFF RC 0. M327 implements deepen/unshallow
+  request and sidecar refresh; fetched packs are still expanded loose, so full
+  unshallow is limited by loose-store disk/time on large repositories.
 - M309 is narrow: CMS text records only, bounded by the existing M303 ceilings
   (2,048 records and 65,536 LCS cells per side). It emits ordered line markers
   rather than Git-style unified hunk headers or context lines, and ignores

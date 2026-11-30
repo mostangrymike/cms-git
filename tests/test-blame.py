@@ -175,4 +175,16 @@ for args in (["file.txt"], ["--", "file.txt"], ["rev", "file.txt"],
 rc, output = run_router(["missing", "file.txt"])
 assert rc == 8 and output == ["GIT: cannot resolve blame revision missing"], output
 
-print("BLAME HOST TESTS PASS 9")
+# Packed-object tolerance guards
+wt = Path("src/GITWT.EXEC").read_text()
+assert "parse arg readid, fullflag" in wt
+assert "call readloose restoreoid,'FULL'" in wt
+assert "if readtype\\='BLOB' then return 'ERROR'" in wt
+assert "ctvok=0" in wt and "ctverifyout.ctvi" in wt
+vr = Path("src/GITVREF.EXEC").read_text()
+assert "resolveverify.rvi" in vr
+assert "ll_vout.ll_vi2" in vr
+gx = Path("src/GIT.EXEC").read_text()
+assert "fsverify.fsvi" in gx
+
+print("BLAME HOST TESTS PASS 10")

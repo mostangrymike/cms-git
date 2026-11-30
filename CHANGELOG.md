@@ -5,6 +5,11 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Fix packed-only ancestor reads for revision DIFF and BLAME: `readloose`
+  parses the FULL flag as arg(2), `readrestoreblob` reads packed blobs through
+  `readloose`, and VERIFY-OBJECT scans in `GITWT`/`GITVREF`/`GIT.EXEC` tolerate
+  extra CMS message lines. CMS B scratch repo with no loose GITOBJs verified
+  `BLAME` and revision `DIFF` RC 0.
 - Qualify successful modify-only `REVERT` (2.32s) and multi-commit
   non-interactive `REBASE` replay (2 commits, 6.24s) on CMS B disposable
   scratch repo with clean status/log/refs/workfiles. Fix REBASE target blockers:

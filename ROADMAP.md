@@ -31,7 +31,7 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 | `restore` | Narrow | Staged-content alias (M246). |
 | `diff` with content | Narrow | M309 emits bounded LCS-aligned `-`/`+` records, with old/new OIDs, for index or worktree diffs; name-only remains opt-in. No unified hunk headers, context lines, binary diffs, or final-newline-only reporting; ceilings are 2,048 records and 65,536 LCS cells per side. CMS-tested. |
 | Full-tree checkout | Narrow | M312–M316 support 4,096 mapped files, exact framed wide/raw workfiles, runtime-name isolation, direct native import, and native first checkout. Final clean one-shot clone completes in 45.83s; [#256](https://github.com/mostangrymike/cms-git/issues/256) is closed. |
-| `blame` | Target-qualified | M319 emits OID provenance for ordinary text lines over a bounded first-parent history. On B, line provenance and a shallow boundary were produced. Binary/wide content, merge commits, packed-only ancestors, and histories over 64 commits fail closed. |
+| `blame` | Target-qualified | M319 emits OID provenance for ordinary text lines over a bounded first-parent history. On B, line provenance and a shallow boundary were produced. M329 fixes packed-full readloose arg parsing and packed blob/tree reads, so packed-only ancestors work for BLAME/DIFF. Binary/wide content, merge commits, and histories over 64 commits fail closed. |
 | `.gitignore` semantics | Missing | Untracked status is opt-in (M298). |
 | Untracked files in default `status` | Narrow | Opt-in only (M298). |
 | Hooks | Missing | — |

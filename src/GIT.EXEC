@@ -1269,8 +1269,11 @@ if command = 'FSCK' then do
          fsverify.0=0
          fsvcmd='EXEC GIT --FM' objectfm 'VERIFY-OBJECT' fsoid
          'PIPE CMS' fsvcmd '| STEM FSVERIFY.'
-         if rc\=0 | fsverify.0\=1 |,
-            strip(fsverify.1)\=fsoid 'OK' then do
+         fsvok=0
+         do fsvi=1 to fsverify.0
+          if strip(fsverify.fsvi)=fsoid 'OK' then fsvok=1
+         end
+         if rc\=0 | fsvok\=1 then do
             say 'GIT FSCK: ref target verification failed',
                 word(fsrefs.fsi,2)
             exit 8

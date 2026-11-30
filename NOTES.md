@@ -17493,3 +17493,21 @@ CMS B proof (modify-only, no structural/conflict changes):
 Host: `python3 tests/test-rebase.py` PASS (9). 80-col checks clean for
 `src/GIT.EXEC` and `src/GITWT.EXEC`. GIT.EXEC tracked; GITWT.EXEC updated in
 `archive/HISTORICAL_EXEC.json` (on-demand runtime source).
+
+## M329 packed-only DIFF/BLAME read fix (2026-11-30)
+
+- Root cause: `GITWT.EXEC` `readloose` used `parse arg readid fullflag`, so a
+  caller passing FULL as arg(2) (`call readloose oid,'FULL'`) lost the flag;
+  packed blob reads returned readhex cleared. Fixed to `parse arg readid, fullflag`.
+- `readrestoreblob` now reads blobs through `readloose` packed fallback instead
+  of loose-only EXECIO, so packed-only pathstate/BLAME works.
+- VERIFY-OBJECT stem scans in `GITWT` (readrestoreblob, collecttree), `GITVREF`
+  (resolve, readllobj), and `GIT.EXEC` (FSCK) now accept the OK line among
+  extra CMS messages.
+- CMS B scratch (packed-only, no loose GITOBJs, 2 commits, 1 changed file):
+  `GIT --FM B BLAME <c2> -- F.TXT` RC 0, `BLAME LINE 1 <c2> line2`.
+  `GIT --FM B DIFF --name-only <c1> <c2>` RC 0, `F.TXT`.
+  `GIT --FM B DIFF <c1> <c2>` RC 0, `DIFF - 1 line1` / `DIFF + 1 line2`.
+  Scratch artifacts erased after test; B backups preserved.
+- Host guards: `tests/test-blame.py` PASS 10; `tests/test-revision-diff.py`
+  updated for readsize limit form, PASS 18.

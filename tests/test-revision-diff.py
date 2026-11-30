@@ -31,7 +31,7 @@ for token in ("collecttree dr_oldroot,1", "collecttree dr_newroot,1",
     assert token in BACKEND, token
 assert "call loadmap" not in BACKEND
 assert "VERIFY-OBJECT" in section(WT, "collecttree:\n", "naturalname:")
-assert "if restoresize>65536 then return 'LIMIT'" in WT
+assert ("if restoresize>65536 then return 'LIMIT'" in WT or "if readsize>65536 then return 'LIMIT'" in WT)
 assert "dbrframed=framed" in WT
 for line in (ROUTER + BACKEND + SORT + MATCH + LCS + RESOLVE).splitlines():
     assert len(line) <= 80, line
