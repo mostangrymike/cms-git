@@ -1111,6 +1111,7 @@ if command = 'FSCK' then do
       say 'Usage: GIT FSCK'
       exit 4
    end
+   call time('R')
    'SET CMSTYPE HT'
    'LISTFILE * GITOBJ' objectfm '(STACK'
    fslistrc=rc
@@ -1229,6 +1230,7 @@ if command = 'FSCK' then do
             say 'GIT FSCK: compact index count does not match PACK for' fsfn
             exit 8
          end
+         fsixrecon=0
          do fsixi=2 to fsih.0
             if words(fsih.fsixi)\=4 | word(fsih.fsixi,1)\='IDX' then do
                say 'GIT FSCK: invalid compact index record in' fsfn
@@ -1245,8 +1247,26 @@ if command = 'FSCK' then do
                say 'GIT FSCK: invalid compact index offset in' fsfn
                exit 8
             end
+            if fsixrecon<fsixcount & time('E')<=110 then do
+               drop fspr.
+               fspr.0=0
+               'PIPE CMS EXEC GIT --FM' objectfm 'PACK-READ' fsixoid,
+                  '| STEM FSPR.'
+               fsprok=0
+               do fspri=1 to fspr.0
+                  if strip(fspr.fspri)='PACK-READ PASS' then fsprok=1
+               end
+               if rc\=0 | fsprok\=1 then do
+                  say 'GIT FSCK: compact index entry unreadable in' fsfn
+                  exit 8
+               end
+               fsixrecon=fsixrecon+1
+            end
          end
-         say 'FSCK INDEX' fsfn fsixcount
+         if fsixrecon<fsixcount then
+            say 'FSCK INDEX' fsfn fsixcount 'RECONCILED' fsixrecon
+         else
+            say 'FSCK INDEX' fsfn fsixcount
       end
       else if fsoidxrc\=28 then do
          say 'GIT FSCK: cannot inspect compact index for' fsfn

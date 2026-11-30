@@ -35,6 +35,9 @@ source = source.replace("'EXEC GITFFAST SWEEP' objectfm fslistfn",
                         "call checksweep")
 source = source.replace("'PIPE CMS EXEC GITFFAST PACKCHECK' objectfm fsfn '| STEM FSPC.'",
                         "call checkpack fsfn")
+source = source.replace(
+    "'PIPE CMS EXEC GIT --FM' objectfm 'PACK-READ' fsixoid,\n                  '| STEM FSPR.'",
+    "call fsckpackread fsixoid")
 source = source.replace("'STATE' fsfn 'OIDX' objectfm", "call oidxstate")
 source = source.replace(
     "'EXECIO * DISKR' fsfn 'OIDX' objectfm '1 (STEM FSIH. FINIS'",
@@ -138,6 +141,12 @@ looseoid:
  parse arg lfn
  fso1.0=1
  fso1.1='OID '||copies(lfn,5)
+ rc=0
+ return 'OK'
+fsckpackread:
+ parse arg proid
+ fspr.0=1
+ fspr.1='PACK-READ PASS'
  rc=0
  return 'OK'
 readobject: procedure expose storedoid objtype datahex objectfm
