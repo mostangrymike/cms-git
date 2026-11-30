@@ -71,10 +71,10 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
   `done`, accepts a shallow pkt-line without a trailing LF, and replaces the
   `GITSHAL REPO` sidecar through numbered `GITSHAL Bnn` backups. On CMS B,
   `octocat/Hello-World` fetched 3 objects at depth 1 and 7 objects at depth 2;
-  the depth-2 pack exposed both ancestors through `PACK-VERIFY`. A deep fetch
-  of `cms-git-push-test` (1.09 MB pack) is blocked by the CMS client aborting
-  the receive near 0.9 MB, so full-history `--unshallow` is not yet target
-  proven.
+  the depth-2 pack exposed both ancestors through `PACK-VERIFY`. A 1.09 MB deep-pack receive on `cms-git-push-test` completed after a host
+  bridge drain fix (close-with-unread-data RST); full `--unshallow` remains
+  unproven on CMS because direct import expands objects loose and large repos
+  exceed practical disk/time limits.
 - M326 makes LOG follow packed ancestors through `GIT PACK-READ` and adds
   `GIT PACK-VERIFY` for hash-only packed tree/blob closure checks. `PACK-INDEX`
   now writes only `IDX1`/`IDX` records. `GIT FSCK` validates `GITSHAL REPO`
@@ -225,9 +225,9 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
 - M324 removes inferred-boundary truncation where `GITSHAL REPO` exists, but
   legacy repositories without the sidecar still use the M310 inference.
   M326 reads packed commits, trees, and blobs for LOG, but `DIFF` and `BLAME`
-  still fail closed at packed-only ancestors. M327 implements the deepen and
-  unshallow request, but the fetched pack is still expanded loose, and the CMS
-  receive path aborts near 0.9 MB, so a full unshallow is not target proven.
+  still fail closed at packed-only ancestors. M327 implements deepen/unshallow request and sidecar refresh; fetched packs
+  are still expanded loose, so full unshallow is limited by loose-store
+  disk/time on large repositories.
 - M309 is narrow: CMS text records only, bounded by the existing M303 ceilings
   (2,048 records and 65,536 LCS cells per side). It emits ordered line markers
   rather than Git-style unified hunk headers or context lines, and ignores

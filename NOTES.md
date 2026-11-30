@@ -17453,11 +17453,12 @@ roots for standard clients. `GIT PULL` erases a stale `OIDX` and regenerates
 CMS B target proof: `octocat/Hello-World` depth 1 -> 3 objects (commit
 `7FD1A60B` + tree + blob), depth 2 -> 7 objects adding parent `7629413`
 and grandparent `553C207`, sidecar `SHAL1 1` -> `SHAL1 2`, `PACK-VERIFY`
-OK on both ancestors, repo restored. Transport limitation: shallow packs on
-`cms-git-push-test` (1.09 MB) repeatedly abort with `GITPOST: failed at
-RECV` near 0.9 MB received; small packs succeed, so full-history `--unshallow`
-is not target proven. This looks like a CMS receive-path cap, not protocol
-logic; a large-response socket review or a chunked download resume is the
-next defect to file. projectmem writers are broken on this machine (they
+OK on both ancestors, repo restored. Transport note: a 1.09 MB `cms-git-push-test` deep pack initially aborted
+with `GITPOST: failed at RECV`/ECONNRESET near 0.9 MB. The host bridge
+(`cms-tooling/github_tls_bridge.py`) completed the upstream transfer but
+closed the client socket with unread buffered data, causing RST; draining the
+client before close fixed it and CMS received the full 1,094,686-byte body.
+Full `--unshallow` on that repo is still not practical because the importer
+expands every object loose (M320 split-store/raw retention remains the fix). projectmem writers are broken on this machine (they
 resolve `/Users/mikewommack/.projectmem`, not `cms-git/.projectmem`, and
 `issues/0001-...md` is missing), so events were recorded in docs instead.
