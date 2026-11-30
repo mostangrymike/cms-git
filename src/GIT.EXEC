@@ -1249,7 +1249,7 @@ if command = 'FSCK' then do
             end
          end
          fsel=time('S')-fsstart; if fsel<0 then fsel=fsel+86400
-         if fsel<=90 then do
+         if fsel<=60 then do
             'FILEDEF IDXIN DISK' fsfn 'OIDX' objectfm
             'FILEDEF PACKIN DISK' fsfn 'PACK' objectfm
             drop fsic.
@@ -1393,24 +1393,93 @@ if command = 'FSCK' then do
       end
    end
    fsreach=0
-   fsreachlimit=20000
-   fsreachpartial=1
-   say 'FSCK REACHABILITY SKIPPED'
    fsdangling=0
-   if fsreachpartial\='1' & fsreach<fsreachlimit then do
-      do fsi=1 to fscount
-         drop fso1.
-         'EXECIO 1 DISKR' fsobject.fsi 'GITOBJ' objectfm '(STEM FSO1.'
-         if rc\=0 | fso1.0<1 | words(fso1.1)\=2 |,
-            word(fso1.1,1)\='OID' then iterate
-         fsoidfull=translate(word(fso1.1,2))
-         if fsseen.fsoidfull\='1' then fsdangling=fsdangling+1
+   fsreachpartial=1
+   fsrootfn='FSCKR'||right(fsserial,3,'0')
+   do fstry=1 to 1000
+      'STATE' fsrootfn 'LIST' objectfm
+      if rc=28 then leave
+      if rc\=0 then exit 8
+      fsserial=fsserial+1
+      if fsserial>999 then fsserial=0
+      fsrootfn='FSCKR'||right(fsserial,3,'0')
+   end
+   drop fsroot.
+   fsroot.0=fsrqueue.0
+   do fsi=1 to fsrqueue.0
+      fsroot.fsi=fsrqueue.fsi
+   end
+   'EXECIO' fsroot.0 'DISKW' fsrootfn 'LIST' objectfm,
+      '1 (STEM FSROOT. FINIS'
+   if rc\=0 then do
+      say 'GIT FSCK: cannot write roots'
+      exit 8
+   end
+   drop fsoidxl.
+   fsoidxl.0=0
+   'SET CMSTYPE HT'
+   'LISTFILE * OIDX' objectfm '(STACK'
+   fsoidxlrc=rc
+   fsoidxln=queued()
+   'SET CMSTYPE RT'
+   if fsoidxlrc=0 | fsoidxln<=100000 then do
+      do fsi=1 to fsoidxln
+         pull fsrec
+         fsoidxl.fsi=translate(word(fsrec,1))
+         fsoidxl.0=fsi
       end
    end
-   if fsreachpartial\='1' & fsreach>=fsreachlimit then,
-      say 'FSCK REACHABILITY LIMIT' fsreachlimit
+   else do
+      do while queued()>0; pull fsdiscard; end
+   end
+   fsxfn='FSCKX'||right(fsserial,3,'0')
+   do fstry=1 to 1000
+      'STATE' fsxfn 'LIST' objectfm
+      if rc=28 then leave
+      if rc\=0 then exit 8
+      fsserial=fsserial+1
+      if fsserial>999 then fsserial=0
+      fsxfn='FSCKX'||right(fsserial,3,'0')
+   end
+   'EXECIO' fsoidxl.0 'DISKW' fsxfn 'LIST' objectfm,
+      '1 (STEM FSOIDXL. FINIS'
+   'FILEDEF OIDIN DISK' fslistfn 'LIST' objectfm
+   'FILEDEF ROOTSIN DISK' fsrootfn 'LIST' objectfm
+   'FILEDEF OIDXIN DISK' fsxfn 'LIST' objectfm
+   drop fsrch.
+   fsrch.0=0
+   'PIPE CMS GITFIN REACH' objectfm '| STEM FSRCH.'
+   fsrchrc=rc
+   'FILEDEF OIDIN CLEAR'
+   'FILEDEF ROOTSIN CLEAR'
+   'FILEDEF OIDXIN CLEAR'
+   'ERASE' fsrootfn 'LIST' objectfm
+   'ERASE' fsxfn 'LIST' objectfm
+   fsreachok=0
+   fsreachlim=0
+   do fsi=1 to fsrch.0
+      if word(fsrch.fsi,1)='FSCK' & word(fsrch.fsi,2)='REACHABLE' then,
+         fsreach=word(fsrch.fsi,3)
+      if word(fsrch.fsi,1)='FSCK' & word(fsrch.fsi,2)='DANGLING' &,
+         word(fsrch.fsi,3)='LOOSE' then fsdangling=word(fsrch.fsi,4)
+      if word(fsrch.fsi,1)='FSCK' & word(fsrch.fsi,2)='REACH' &,
+         word(fsrch.fsi,3)='PASS' then fsreachok=1
+      if word(fsrch.fsi,1)='FSCK' & word(fsrch.fsi,2)='REACH' &,
+         word(fsrch.fsi,3)='LIMIT' then fsreachlim=1
+   end
+   if fsrchrc\=0 | (fsreachok\=1 & fsreachlim\=1) then do
+      fsreachpartial=1
+      say 'FSCK REACHABILITY SKIPPED'
+   end
+   else if fsreachlim=1 then do
+      fsreachpartial=1
+      say 'FSCK REACHABILITY TIME LIMIT'
+   end
+   else fsreachpartial=0
+   if fsreachpartial\='1' & datatype(fsreach,'W')\=1 then fsreachpartial=1
+   if fsreachpartial\='1' & datatype(fsdangling,'W')\=1 then fsreachpartial=1
    say 'FSCK REACHABLE OBJECTS' fsreach
-   if fsreachpartial='1' | fsreach>=fsreachlimit then
+   if fsreachpartial='1' then
       say 'FSCK DANGLING LOOSE SKIPPED'
    else
       say 'FSCK DANGLING LOOSE' fsdangling

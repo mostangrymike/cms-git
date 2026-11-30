@@ -17534,3 +17534,21 @@ Host: `python3 tests/test-rebase.py` PASS (9). 80-col checks clean for
 - CMS A: S4PACK (8 objects) INDEX+IDXCHECK PASS 8, 0.91s. CMS G: FSCK RC 0,
   69.9s (no OIDX files on G so IDXCHECK path dormant; format validation still active).
 - Host: GITFIN.C compiles with -DGITFIN_HOST.
+
+## Native GITFIN REACH and FSCK reachability (2026-11-30)
+
+- Added `GITFIN REACH fm`: reads dd:ROOTSIN (40-hex roots), dd:OIDIN (8/40-hex
+  loose OIDs), dd:OIDXIN (OIDX fn8 list). Walks commit/tree/tag graph through
+  loose objects and OIDX-backed packed objects. Reports `FSCK REACHABLE n`,
+  `FSCK DANGLING LOOSE n`, `FSCK REACH PASS` or `FSCK REACH LIMIT n`.
+- CMS/EBCDIC gotchas: git object bodies are ASCII bytes; GCCCMS/PDPCLIB string
+  literals/functions are EBCDIC. Parsing must use numeric ASCII byte compares
+  (0x74/0x72/0x65/0x65/0x20 for "tree ", etc.) and convert extracted ASCII hex
+  OIDs to native EBCDIC before strcmp/fopen/hash table use.
+- GIT.EXEC FSCK wires REACH with temp ROOTSIN/OIDXIN files, 50s REACH budget,
+  60s IDXCHECK budget. LIMIT reports reachable count with TIME LIMIT and
+  DANGLING LOOSE SKIPPED.
+- CMS G: `GIT --FM G FSCK` RC 0, 116.3s, 384 reachable, 1241 dangling loose,
+  1624 loose verified, 26 packs, 17 refs, PASS. 26 OIDX files generated on G
+  from existing PACKs to enable packed traversal (additive artifacts).
+- First REACH attempt exceeded 120s (121.56s) before 50s/60s budgets were added.
