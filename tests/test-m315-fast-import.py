@@ -7,6 +7,10 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+FIN_SRC = (ROOT / "src" / "GITFIN.C").read_text()
+for token in ("struct idxent", "cat_object", "FAST INDEX PASS",
+              "M175 PACK CAT PASS", "IDX1 "):
+    assert token in FIN_SRC, token
 
 
 def run(*args, cwd=None, env=None):
@@ -27,6 +31,11 @@ with tempfile.TemporaryDirectory() as td:
     (repo / "file.txt").write_text("second\n" + "x" * 200 + "\n")
     run("git", "add", "file.txt", cwd=repo)
     run("git", "commit", "-q", "-m", "second", cwd=repo)
+    for number in range(3, 12):
+        (repo / "file.txt").write_text(
+            "second\n" + "x" * 200 + "y" * number + "\n")
+        run("git", "add", "file.txt", cwd=repo)
+        run("git", "commit", "-q", "-m", f"delta {number}", cwd=repo)
 
     revs = run("git", "rev-list", "--objects", "HEAD", cwd=repo).stdout
     oids = [line.split()[0] for line in revs.splitlines()]
@@ -91,6 +100,27 @@ with tempfile.TemporaryDirectory() as td:
                            capture_output=True, text=True)
     assert swept.returncode == 0, swept.stdout + swept.stderr
     assert f"FSCK SWEEP PASS OBJECTS {count}" in swept.stdout
+
+    indexed = subprocess.run([str(exe), "INDEX", "B"], cwd=work, env=env,
+                             capture_output=True, text=True)
+    assert indexed.returncode == 0, indexed.stdout + indexed.stderr
+    entries = [line for line in indexed.stdout.splitlines()
+               if line.startswith("IDX ")]
+    assert len(entries) == count, (len(entries), count)
+    summary = next(line for line in indexed.stdout.splitlines()
+                    if line.startswith("FAST INDEX PASS"))
+    ofs = int(summary.split()[8])
+    assert ofs > 0, summary
+    (work / "dd:IDXIN").write_text(indexed.stdout)
+    delta_entries = [line.split() for line in entries
+                     if len(line.split()) == 4 and line.split()[3] != "0"]
+    assert delta_entries, "fixture has no OFS delta"
+    target = delta_entries[0][1]
+    cold = subprocess.run([str(exe), "CAT", "B", target], cwd=work, env=env,
+                          capture_output=True, text=True)
+    assert cold.returncode == 0, cold.stdout + cold.stderr
+    assert f"PACKOBJ OID {target}" in cold.stdout, cold.stdout
+    assert "M175 PACK CAT PASS" in cold.stdout, cold.stdout
 
     victim = loose[0]
     original = victim.read_text()

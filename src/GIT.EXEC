@@ -434,6 +434,54 @@ if command = 'TAG' then do
    exit 0
 end
 
+/* Compact OID index over a retained raw PACK. */
+if command = 'PACK-INDEX' then do
+   parse var rest pixfn pixextra
+   pixfn=translate(strip(pixfn))
+   if strip(pixextra)\='' | pixfn='' | length(pixfn)>8 |,
+      verify(pixfn,'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@$#')\=0 |,
+      verify(left(pixfn,1),'ABCDEFGHIJKLMNOPQRSTUVWXYZ@$#')\=0 then do
+      say 'Usage: GIT PACK-INDEX pack-file'
+      exit 4
+   end
+   'STATE' pixfn 'PACK' objectfm
+   if rc\=0 then do
+      say 'GIT: PACK not found' pixfn objectfm
+      exit 8
+   end
+   'STATE' pixfn 'OIDX' objectfm
+   if rc\=28 then do
+      say 'GIT: compact index already exists' pixfn objectfm
+      exit 8
+   end
+   'FILEDEF PACKIN DISK' pixfn 'PACK' objectfm
+   if rc\=0 then exit 8
+   drop pixout.
+   pixout.0=0
+   'PIPE CMS GITFIN INDEX' objectfm '| STEM PIXOUT.'
+   pixrc=rc
+   'FILEDEF PACKIN CLEAR'
+   if pixrc\=0 | pixout.0<1 then do
+      say 'GIT: compact index generation failed'
+      exit 8
+   end
+   pixpass=0
+   pixcount=0
+   do pii=1 to pixout.0
+      if left(pixout.pii,16)='FAST INDEX PASS ' then pixpass=pixpass+1
+      if left(pixout.pii,4)='IDX ' then pixcount=pixcount+1
+   end
+   if pixpass\=1 | pixcount<1 then do
+      say 'GIT: compact index summary missing'
+      exit 8
+   end
+   'EXECIO' pixout.0 'DISKW' pixfn 'OIDX' objectfm,
+      '1 (STEM PIXOUT. FINIS'
+   if rc\=0 then exit 8
+   say 'PACK INDEX' pixfn pixcount
+   exit 0
+end
+
 /* Persisted shallow roots written from upload-pack "shallow" lines. */
 if command = 'SHALLOW-SET' then do
    sslist.0=words(rest)
@@ -3599,9 +3647,9 @@ packread: procedure expose storedoid objtype datahex objectfm
    drop reg.
    reg.0=0
    'EXECIO * DISKR GITPACKS REPO' objectfm '1 (STEM REG. FINIS'
-   if rc \= 0 then return 'ERROR'
-   if reg.0 < 1 | reg.0 > 4097 |,
-      reg.1 \= 'PACKS 1' then return 'ERROR'
+   /* No registry is valid for a raw-PACK cold store. */
+   if rc \= 0 | reg.0 < 1 | reg.0 > 4097 |,
+      reg.1 \= 'PACKS 1' then reg.0=0
    do pri=2 to reg.0
       parse var reg.pri prtag prname prextra
       if prtag \= 'PACK' | prname='' | prextra \= '' |,
@@ -3627,13 +3675,53 @@ packread: procedure expose storedoid objtype datahex objectfm
       'FILEDEF IDXIN CLEAR'
       'FILEDEF STGIN CLEAR'
       if catrc \= 0 then iterate
+      pclimit=65536
       call parsecat proid
       if result = 'OK' then return 'OK'
+   end
+   /* Cold path: a raw PACK plus its compact OID index. */
+   'SET CMSTYPE HT'
+   'LISTFILE * PACK' objectfm '(STACK'
+   prlrc=rc
+   prlcount=queued()
+   'SET CMSTYPE RT'
+   if prlrc=0 & prlcount<=4096 then do
+      do pri=1 to prlcount
+         pull prline
+         parse var prline prfn prft prfm
+         prfn=translate(prfn)
+         prft=translate(prft)
+         prfm=strip(translate(prfm))
+         if prfn='' | prft\='PACK' | left(prfm,1)\=objectfm then iterate
+         'STATE' prfn 'OIDX' objectfm
+         if rc\=0 then iterate
+         'FILEDEF PACKIN DISK' prfn 'PACK' objectfm
+         if rc\=0 then iterate
+         'FILEDEF IDXIN DISK' prfn 'OIDX' objectfm
+         if rc\=0 then do
+            'FILEDEF PACKIN CLEAR'
+            iterate
+         end
+         drop pr.
+         pr.0=0
+         'PIPE CMS GITFIN CAT' objectfm proid '| STEM PR.'
+         prrc=rc
+         'FILEDEF IDXIN CLEAR'
+         'FILEDEF PACKIN CLEAR'
+         if prrc\=0 then iterate
+         pclimit=16777216
+         call parsecat proid
+         if result='OK' then return 'OK'
+      end
+   end
+   do while queued()>0
+      pull prdiscard
    end
    return 'ERROR'
 
 parsecat:
    parse arg pcoid
+   if pclimit='' then pclimit=65536
    pcode=0
    pcsize=''
    pchex=''
@@ -3659,7 +3747,7 @@ parsecat:
    else if pcode=3 then pctype='BLOB'
    else if pcode=4 then pctype='TAG'
    else return 'ERROR'
-   if datatype(pcsize,'W') \= 1 | pcsize>65536 |,
+   if datatype(pcsize,'W') \= 1 | pcsize>pclimit |,
       length(pchex)%2 \= pcsize then,
       return 'ERROR'
    if length(pchex)//2 \= 0 |,

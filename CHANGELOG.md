@@ -5,6 +5,10 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Add M325 compact raw-PACK index and cold read path: `GIT PACK-INDEX` writes
+  `<pack> OIDX`, and `GITFIN INDEX`/`CAT` read OIDs directly from raw PACKs
+  including OFS deltas. `PACK-READ` uses the cold path without a legacy stage
+  registry. CMS B verified a 224-object index and cold reads under 120s.
 - Add M324 persisted shallow roots: `GITPOST` captures upload-pack `shallow`
   OIDs into `GITSHAL REPO`; `GIT SHALLOW-SET`/`SHALLOW-LIST` write and inspect
   the sidecar; LOG reports the recorded root and fails closed when a missing

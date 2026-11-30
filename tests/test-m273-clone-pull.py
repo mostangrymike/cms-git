@@ -18,6 +18,10 @@ GIT = (ROOT / "src" / "GIT.EXEC").read_text()
 
 # Routing.
 assert "if command='PULL' then do" in GIT
+for token in ("if command = 'PACK-INDEX' then do", "'PIPE CMS GITFIN CAT'",
+              "'LISTFILE * PACK' objectfm '(STACK'", "pclimit=16777216",
+              "pcsize>pclimit"):
+    assert token in GIT, token
 assert "if command='CLONE' then do" in GIT
 assert "if command='PUSH' then do" in GIT
 assert "if command='MERGE' then do" in GIT

@@ -52,7 +52,7 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 |---|---|---|
 | Repository minidisk selection | Narrow | M306 keeps runtime/support files on G and uses `--FM <letter>` for per-minidisk repository data; clone validates capacity and an empty namespace. |
 | Credential-at-rest protection | Narrow | `GHCRED` remains plaintext. M321 documents CP minidisk controls, backup exclusion, bridge-side injection, token rotation, and the absence of secure wipe/native TLS in `SECURITY.md`. |
-| Deep clone / `--unshallow` | Missing | Depth-1; full history won't fit the object disk. M311 fixes the clone request so depth 1 is actually sent; M310 makes the resulting log boundary explicit. |
+| Deep clone / `--unshallow` | Missing | M325 adds `GIT PACK-INDEX`, a compact OID-to-PACK index, and a raw-PACK `PACK-READ` path verified on CMS B (ordinary 2.49s, OFS delta 39.6s). 224 objects produced a 234-record, 5-block `OIDX`; projected ~315 blocks for 14,204 objects. LOG/DIFF/BLAME still do not follow packed ancestors, and `--unshallow` is not implemented. |
 | Multi-remote fetch / `fetch --all` / prune | Narrow | M321 fetches the current branch from one or all configured remotes with unique retained artifacts and CAS tracking refs. Prune removes stale tracking refs only after successful discovery. No all-branch refspec fetch. Host-proven only. |
 | Push force-with-lease | Narrow | M321 compares tracking-ref or explicit expected-old OIDs with a fresh advertisement before non-fast-forward updates. Exact ref acceptance and tracking-ref CAS are required. Host-proven only. |
 | Push branch/tag deletion | Narrow | M321 requires `delete-refs`, uses the advertised old OID and zero target, preserves local refs, and CAS-deletes branch tracking refs. Host-proven only. |

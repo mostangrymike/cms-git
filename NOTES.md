@@ -17390,3 +17390,23 @@ passed in 381.1 seconds. The cold raw-PACK reader and `--unshallow` remain
 follow-up work.
 
 GitHub Actions run `46317883456` for commit `253fa9b` passed all six jobs.
+
+## M325 — compact raw-PACK index and cold read path
+
+`GITFIN INDEX` emits `IDX1 <count>` plus one short `IDX <oid> <pos> <basepos>`
+record per object. Records stay under 80 columns because CMS PIPE STEM wraps
+longer lines. `GIT PACK-INDEX <pack>` captures that output into `<pack> OIDX`
+and refuses to overwrite an existing index. `GITFIN CAT` reads PACKIN plus the
+OIDX, derives each object header on demand, follows OFS-delta base offsets,
+and emits the same `PACKOBJ`/`M175 PACK CAT PASS` records as GITPCAT. `packread`
+now tries raw PACKs with an OIDX even when `GITPACKS REPO` is absent, and
+raises the parsecat size ceiling for the cold path only.
+
+On CMS B, `PACK-INDEX PULLNX01` indexed 224 objects in 16.08s. `LISTFILE
+PULLNX01 OIDX B (ALLOC` reported 234 records and 5 blocks. After temporarily
+removing one loose object from a `M325BK` backup, `VERIFY-OBJECT` succeeded from
+the pack in 2.49s for an ordinary object and 39.6s for an OFS delta; both loose
+objects were restored. Earlier A-disk `M273P021` PACK files failed
+`GITFIN PACKCHECK` with `FAST PACK SIZE/HEX FAIL`, so they were not used for the
+full-history measurement. The 175-command host gate passed in 392.7 seconds.
+Deep LOG/DIFF/BLAME against packed ancestors and `--unshallow` remain open.

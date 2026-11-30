@@ -11,7 +11,7 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
 | Latest milestone | **M322** — CI split and reference-Git STATUS differential |
 | Latest commit | M317–M322 host implementation; see `git log -1 --oneline` |
 | Build | native `GITFIN` MODULE rebuilt on CMS with `SWEEP`/`PACKCHECK`; `GITWCHK` MODULE unchanged |
-| Host CI | 175-command local gate passes; Actions runs `46208992428`, `46288671035`, `46292528657`, `46317883456` pass |
+| Host CI | 175-command local gate passes; Actions runs `46208992428`, `46288671035`, `46292528657`, `46317883456` pass; M325 push pending |
 | CMS target | LOG/DIFF/FSCK/BLAME qualified on G and B; `RESET --hard` qualified on G; recorded shallow root and fail-closed boundary verified on B |
 
 ## What is proven
@@ -62,6 +62,11 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
   mode merge `9F700C5C54E9AF5C99F40AAB1C2BDA4B3A2A2B71` and structural merge
   `CD2B4DB6AF4022F6193D28D98D7A62406D605B17`; both merge trees and the final
   restored state were verified.
+- M325 adds `GIT PACK-INDEX`, a compact OID-to-PACK `<pack> OIDX`, and a raw
+  PACK `PACK-READ` path through `GITFIN INDEX`/`CAT`. On CMS B, 224 objects
+  indexed in 16.08s into 234 records / 5 blocks; cold reads of an ordinary
+  object took 2.49s and an OFS delta 39.6s, both under 120s. LOG/DIFF/BLAME
+  do not yet follow packed ancestors.
 - M324 persists upload-pack `shallow` roots in `GITSHAL REPO` via `GITPOST`
   and `GIT SHALLOW-SET`; `GITVREF` reports the recorded root and fails closed
   for an unrecorded missing parent. CMS B verified boundary `BE43A71F...` and
@@ -203,7 +208,8 @@ disagrees with this page, this page wins. Last updated 2026-11-29.
   performed after the run.
 - M324 removes inferred-boundary truncation where `GITSHAL REPO` exists, but
   legacy repositories without the sidecar still use the M310 inference.
-  Full history, cold-store reads, and `--unshallow` remain unimplemented.
+  M325 reads packed objects only through `PACK-READ`; LOG/DIFF/BLAME still
+  fail closed at packed ancestors. `--unshallow` remains unimplemented.
 - M309 is narrow: CMS text records only, bounded by the existing M303 ceilings
   (2,048 records and 65,536 LCS cells per side). It emits ordered line markers
   rather than Git-style unified hunk headers or context lines, and ignores

@@ -599,7 +599,7 @@ static void cleanup(struct entry *e,unsigned long count) {
   free(e);
 }
 
-static int import_direct(char fm,int write) {
+static int import_direct(char fm,int write,int idxmode) {
   FILE *f;
   unsigned char *pack=0,digest[20],trailer[20];
   struct entry *e=0;
@@ -645,6 +645,7 @@ static int import_direct(char fm,int write) {
          (double)difftime(time(NULL),phase_start));
   phase_start=time(NULL);
   end=bytes-20;
+  if(idxmode) printf("IDX1 %lu\n",count);
   for(idx=0;idx<count;idx++) {
    unsigned char *repr=0,*body=0,oidbin[20];
    char oid[41];
@@ -687,7 +688,13 @@ static int import_direct(char fm,int write) {
     free(body); puts("FAST OID FAIL"); goto done;
    }
    oid_text(oidbin,oid);
-   if(write) {
+   if(idxmode) {
+    unsigned long basepos=0;
+    if(e[idx].base>=0 && (unsigned long)e[idx].base<idx)
+     basepos=e[e[idx].base].pos;
+    printf("IDX %s %lu %lu\n",oid,e[idx].pos,basepos);
+   }
+   if(write && !idxmode) {
    if(!object_path(path,sizeof path,oid,fm)) {
     free(body); puts("FAST PATH FAIL"); goto done;
    }
@@ -735,7 +742,10 @@ static int import_direct(char fm,int write) {
   printf("FAST PHASE INSTALL %.2f\n",
          (double)difftime(time(NULL),phase_start));
   printf("FAST PACK BYTES %lu VERSION %lu OBJECTS %lu\n",bytes,version,count);
-  if(write)
+  if(idxmode)
+   printf("FAST INDEX PASS OBJECTS %lu ORDINARY %lu OFS %lu REF %lu\n",
+          count,ordinary,ofs,refs);
+  else if(write)
    printf("FAST IMPORT PASS INSTALLED %lu ALREADY %lu ORDINARY %lu "
           "OFS %lu REF %lu\n",
           installed,already,ordinary,ofs,refs);
@@ -751,12 +761,178 @@ done:
   return ok?0:8;
 }
 
+
+#define IDXMAX 20000UL
+
+struct idxent {
+ char oid[41];
+ unsigned long num,pos,base;
+};
+
+static int pack_header(const unsigned char *pack,unsigned long end,
+                       unsigned long pos,unsigned long *zoff,
+                       unsigned long *repr,unsigned long *base,int *type) {
+ int b;
+ unsigned long size,shift,dist,start=pos;
+ b=pack[pos++];
+ *type=(b>>4)&7;
+ size=(unsigned long)(b&15);
+ shift=4;
+ while(b&128) {
+  if(pos>=end||shift>28) return 0;
+  b=pack[pos++];
+  size|=((unsigned long)(b&127))<<shift;
+  shift+=7;
+ }
+ if(size>OBJMAXSZ) return 0;
+ *base=0;
+ if(*type==6) {
+  if(pos>=end) return 0;
+  b=pack[pos++];
+  dist=(unsigned long)(b&127);
+  while(b&128) {
+   if(pos>=end||dist>(PACKMAX>>7)) return 0;
+   b=pack[pos++];
+   dist=((dist+1)<<7)|(unsigned long)(b&127);
+  }
+  if(dist==0||dist>start||start-dist<12) return 0;
+  *base=start-dist;
+ } else if(*type==7) return 0;
+ else if(*type<1||*type>4) return 0;
+ *zoff=pos;
+ *repr=size;
+ return 1;
+}
+
+static int cat_resolve(struct idxent *ix,unsigned long count,unsigned long k,
+                       unsigned char *pack,unsigned long end,
+                       unsigned char **out,unsigned long *outsize,
+                       int *outtype,int depth) {
+ unsigned long bi,i,zoff,rep,base,used,dbs,drs,basesz;
+ int type;
+ unsigned char *repr=0,*basebody=0,*body=0;
+ struct idxent *e=&ix[k];
+ if(depth>64||!pack_header(pack,end,e->pos,&zoff,&rep,&base,&type)) return 0;
+ if(type>=1&&type<=4) {
+  if(!inflate_one(pack,end,zoff,rep,&repr,&used)||!repr) return 0;
+  *out=repr;
+  *outsize=rep;
+  *outtype=type;
+  return 1;
+ }
+ for(bi=0,i=0;bi<count;bi++) if(ix[bi].pos==base) { i=1; break; }
+ if(!i) return 0;
+ if(!cat_resolve(ix,count,bi,pack,end,&basebody,&basesz,outtype,depth+1))
+  return 0;
+ if(!inflate_one(pack,end,zoff,rep,&repr,&used)||!repr) {
+  free(basebody); return 0;
+ }
+ if(!delta_result(repr,rep,&dbs,&drs)||dbs!=basesz||drs>OBJMAXSZ) {
+  free(repr); free(basebody); return 0;
+ }
+ body=(unsigned char *)malloc((size_t)(drs?drs:1));
+ if(!body||!dapply(repr,rep,basebody,basesz,body,drs,&used)||used!=drs) {
+  free(body); free(repr); free(basebody); return 0;
+ }
+ free(repr); free(basebody);
+ *out=body;
+ *outsize=drs;
+ return 1;
+}
+
+static int cat_object(char fm,const char *want) {
+ FILE *f;
+ char line[256];
+ unsigned long bytes,count=0,n=0,k,i,take,size=0,ver=0,num=0;
+ unsigned char *pack=0,*body=0;
+ struct idxent *ix=0;
+ int fields,type=0,ok=0,found=0;
+ static const char hex[]="0123456789ABCDEF";
+ (void)fm;
+ ix=(struct idxent *)malloc((size_t)IDXMAX*sizeof *ix);
+ if(!ix) { puts("FAST CAT INDEX ALLOC FAIL"); return 8; }
+ f=fopen("dd:IDXIN","r");
+ if(!f) { perror("IDXIN"); free(ix); return 8; }
+ while(fgets(line,sizeof line,f)) {
+  if(strncmp(line,"IDX1 ",5)==0) {
+   if(sscanf(line+5,"%lu",&count)!=1||count<1||count>IDXMAX) {
+    fclose(f); free(ix); puts("FAST CAT INDEX HEADER FAIL"); return 8;
+   }
+   continue;
+  }
+  if(strncmp(line,"IDX ",4)!=0) continue;
+  if(n>=count) {
+   fclose(f); free(ix); puts("FAST CAT INDEX OVERFLOW"); return 8;
+  }
+  fields=sscanf(line+4,"%40s %lu %lu",ix[n].oid,&ix[n].pos,&ix[n].base);
+  if(fields!=3||strlen(ix[n].oid)!=40) {
+   fclose(f); free(ix); puts("FAST CAT INDEX RECORD FAIL"); return 8;
+  }
+  for(i=0;i<40;i++) if(nib((unsigned char)ix[n].oid[i])<0) {
+   fclose(f); free(ix); puts("FAST CAT INDEX OID FAIL"); return 8;
+  }
+  ix[n].num=n;
+  n++;
+ }
+ fclose(f);
+ if(n!=count) { free(ix); puts("FAST CAT INDEX COUNT FAIL"); return 8; }
+ f=fopen("dd:PACKIN","r");
+ if(!f) { perror("PACKIN"); free(ix); return 8; }
+ if(!scan_size(f,&bytes)) {
+  fclose(f); free(ix); puts("FAST CAT PACK SIZE FAIL"); return 8;
+ }
+ if(fclose(f)!=0) { free(ix); return 8; }
+ pack=(unsigned char *)malloc((size_t)bytes);
+ if(!pack) { free(ix); puts("FAST CAT PACK ALLOC FAIL"); return 8; }
+ f=fopen("dd:PACKIN","r");
+ if(!f||!load_pack(f,pack,bytes)) {
+  if(f) fclose(f); free(pack); free(ix);
+  puts("FAST CAT PACK LOAD FAIL"); return 8;
+ }
+ fclose(f);
+ if(bytes<32||pack[0]!=0x50||pack[1]!=0x41||pack[2]!=0x43||pack[3]!=0x4b) {
+  puts("FAST CAT PACK SIGNATURE FAIL"); goto done;
+ }
+ ver=be32(pack+4);
+ if(ver!=2&&ver!=3) { puts("FAST CAT PACK VERSION FAIL"); goto done; }
+ for(k=0;k<count;k++) if(strcmp(ix[k].oid,want)==0) { found=1; break; }
+ if(!found) { printf("FAST CAT OID MISSING %s\n",want); goto done; }
+ num=ix[k].num;
+ if(!cat_resolve(ix,count,k,pack,bytes-20,&body,&size,&type,0)) {
+  puts("FAST CAT RESOLVE FAIL"); goto done;
+ }
+ printf("PACKOBJ OID %s\n",want);
+ printf("PACKOBJ OBJ %lu TYPE %d SIZE %lu\n",num,type,size);
+ for(i=0;i<size;i+=take) {
+  take=size-i;
+  if(take>32) take=32;
+  fputs("PACKOBJ HEX ",stdout);
+  for(k=0;k<take;k++) {
+   fputc(hex[body[i+k]>>4],stdout);
+   fputc(hex[body[i+k]&15],stdout);
+  }
+  putchar('\n');
+ }
+ printf("PACKOBJ INDEX TOTAL %lu UNIQUE %lu\n",count,count);
+ puts("M175 PACK CAT PASS");
+ ok=1;
+done:
+ free(body); free(pack); free(ix);
+ return ok?0:8;
+}
+
 int main(int argc,char **argv) {
   if(argc==3&&argv[2][0]>='A'&&argv[2][0]<='Z'&&argv[2][1]==0) {
-   if(strcmp(argv[1],"IMPORT")==0) return import_direct(argv[2][0],1);
-   if(strcmp(argv[1],"PACKCHECK")==0) return import_direct(argv[2][0],0);
+   if(strcmp(argv[1],"IMPORT")==0) return import_direct(argv[2][0],1,0);
+   if(strcmp(argv[1],"PACKCHECK")==0) return import_direct(argv[2][0],0,0);
+   if(strcmp(argv[1],"INDEX")==0) return import_direct(argv[2][0],0,1);
    if(strcmp(argv[1],"SWEEP")==0) return sweep_loose(argv[2][0]);
   }
-  puts("Usage: GITFIN IMPORT|PACKCHECK|SWEEP filemode");
+  if(argc==4&&strcmp(argv[1],"CAT")==0&&
+     argv[2][0]>='A'&&argv[2][0]<='Z'&&argv[2][1]==0) {
+   return cat_object(argv[2][0],argv[3]);
+  }
+  puts("Usage: GITFIN IMPORT|PACKCHECK|INDEX|SWEEP filemode");
+  puts("       GITFIN CAT filemode oid");
   return 4;
 }
