@@ -1345,6 +1345,133 @@ if command = 'FSCK' then do
       say 'GIT FSCK: cannot inspect shallow roots'
       exit 8
    end
+   drop fsseen.
+   fsrqueue.0=0
+   fsrqhead=1
+   do fsi=2 to fsrefs.0
+      if word(fsrefs.fsi,1)='REF' then do
+         fsroid=translate(word(fsrefs.fsi,3))
+         if fsseen.fsroid\='1' then do
+            fsseen.fsroid='1'
+            fsrqn=fsrqueue.0+1
+            fsrqueue.fsrqn=fsroid
+            fsrqueue.0=fsrqn
+         end
+      end
+   end
+   if fsshrc=0 then do
+      do fssi=2 to fssh.0
+         fsroid=translate(word(fssh.fssi,2))
+         if fsseen.fsroid\='1' then do
+            fsseen.fsroid='1'
+            fsrqn=fsrqueue.0+1
+            fsrqueue.fsrqn=fsroid
+            fsrqueue.0=fsrqn
+         end
+      end
+   end
+   fsreach=0
+   fsreachlimit=20000
+   call time('R')
+   do while fsrqhead<=fsrqueue.0 & fsreach<fsreachlimit
+      fscoid=fsrqueue.fsrqhead
+      fsrqhead=fsrqhead+1
+      if readobject(fscoid)\='OK' then do
+         say 'GIT FSCK: unreachable-read failed for' fscoid
+         exit 8
+      end
+      fsreach=fsreach+1
+      if fsreach//100=0 & time('E')>110 then do
+         say 'FSCK REACHABILITY TIME LIMIT'
+         fsreachpartial=1
+         leave
+      end
+      if objtype='COMMIT' then do
+         fscdata=x2c(datahex)
+         fsci=1
+         do while fsci<=length(fscdata)
+            fscnl=pos('0a'x,fscdata,fsci)
+            if fscnl=0 then fscnl=length(fscdata)+1
+            fscline=substr(fscdata,fsci,fscnl-fsci)
+            if fscline='' then leave
+            if left(fscline,5)='tree ' then do
+               fscid=translate(substr(fscline,6,40))
+               if fsseen.fscid\='1' then do
+                  fsseen.fscid='1'
+                  fsrqn=fsrqueue.0+1
+                  fsrqueue.fsrqn=fscid
+                  fsrqueue.0=fsrqn
+               end
+            end
+            else if left(fscline,7)='parent ' then do
+               fscid=translate(substr(fscline,8,40))
+               if fsseen.fscid\='1' then do
+                  fsseen.fscid='1'
+                  fsrqn=fsrqueue.0+1
+                  fsrqueue.fsrqn=fscid
+                  fsrqueue.0=fsrqn
+               end
+            end
+            fsci=fscnl+1
+         end
+      end
+      else if objtype='TREE' then do
+         fstdata=x2c(datahex)
+         fsti=1
+         do while fsti<=length(fstdata)
+            fsts=pos(' ',fstdata,fsti)
+            if fsts=0 then leave
+            fstn=pos('00'x,fstdata,fsts+1)
+            if fstn=0 then leave
+            fstoid=c2x(substr(fstdata,fstn+1,20))
+            if length(fstoid)=40 then do
+               if fsseen.fstoid\='1' then do
+                  fsseen.fstoid='1'
+                  fsrqn=fsrqueue.0+1
+                  fsrqueue.fsrqn=fstoid
+                  fsrqueue.0=fsrqn
+               end
+            end
+            fsti=fstn+21
+         end
+      end
+      else if objtype='TAG' then do
+         fscdata=x2c(datahex)
+         fsci=1
+         do while fsci<=length(fscdata)
+            fscnl=pos('0a'x,fscdata,fsci)
+            if fscnl=0 then fscnl=length(fscdata)+1
+            fscline=substr(fscdata,fsci,fscnl-fsci)
+            if left(fscline,7)='object ' then do
+               fscid=translate(substr(fscline,8,40))
+               if fsseen.fscid\='1' then do
+                  fsseen.fscid='1'
+                  fsrqn=fsrqueue.0+1
+                  fsrqueue.fsrqn=fscid
+                  fsrqueue.0=fsrqn
+               end
+            end
+            fsci=fscnl+1
+         end
+      end
+   end
+   fsdangling=0
+   if fsreachpartial\='1' & fsreach<fsreachlimit then do
+      do fsi=1 to fscount
+         drop fso1.
+         'EXECIO 1 DISKR' fsobject.fsi 'GITOBJ' objectfm '(STEM FSO1.'
+         if rc\=0 | fso1.0<1 | words(fso1.1)\=2 |,
+            word(fso1.1,1)\='OID' then iterate
+         fsoidfull=translate(word(fso1.1,2))
+         if fsseen.fsoidfull\='1' then fsdangling=fsdangling+1
+      end
+   end
+   if fsreach>=fsreachlimit then say 'FSCK REACHABILITY LIMIT' fsreachlimit
+   say 'FSCK REACHABLE OBJECTS' fsreach
+   if fsreachpartial='1' | fsreach>=fsreachlimit then
+      say 'FSCK DANGLING LOOSE SKIPPED'
+   else
+      say 'FSCK DANGLING LOOSE' fsdangling
    say 'FSCK LOOSE OBJECTS VERIFIED' fscount
    say 'FSCK PACKS VERIFIED' fspackcount
    say 'FSCK SHALLOW ROOTS' fsshallow

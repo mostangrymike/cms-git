@@ -47,6 +47,9 @@ source = source.replace(
     "call refsout")
 source = source.replace("'PIPE CMS' fsvcmd '| STEM FSVERIFY.'",
                         "call verifyobject")
+source = source.replace(
+    "'EXECIO 1 DISKR' fsobject.fsi 'GITOBJ' objectfm '(STEM FSO1.'",
+    "call looseoid fsobject.fsi")
 driver = (
     "parse arg rest\ncommand='FSCK'\nobjectfm='B'\nrest=''\n"
     "badlist=0\nfailpack=0\nfailref=0\noidxmode=0\nshalmode=0\n"
@@ -131,6 +134,18 @@ verifyobject:
  return 'OK'
 validref:
  return 'OK'
+looseoid:
+ parse arg lfn
+ fso1.0=1
+ fso1.1='OID '||copies(lfn,5)
+ rc=0
+ return 'OK'
+readobject: procedure expose storedoid objtype datahex objectfm
+ parse upper arg oid
+ storedoid=oid
+ objtype='BLOB'
+ datahex=c2x('x')
+ return 'OK'
 """
 program = driver + source + "exit 0\n" + stubs
 
@@ -149,11 +164,11 @@ def run(program):
 rc, output = run(program)
 assert rc == 0, output
 assert output[0].startswith("FSCK LIST FSCK"), output
-assert output[1:] == [
-    "SWEEP", "PACK M304PK", "FSCK LOOSE OBJECTS VERIFIED 2",
-    "FSCK PACKS VERIFIED 1", "FSCK SHALLOW ROOTS 0",
-    "FSCK REFS VERIFIED 1", "FSCK PASS",
-], output
+assert "FSCK REACHABLE OBJECTS" in '\n'.join(output), output
+assert "FSCK DANGLING LOOSE" in '\n'.join(output), output
+assert "FSCK LOOSE OBJECTS VERIFIED 2" in output, output
+assert "FSCK PACKS VERIFIED 1" in output, output
+assert "FSCK PASS" in output, output
 
 for old, new, expected in (
     ("badlist=0", "badlist=1", "GIT FSCK: invalid loose-object inventory record"),

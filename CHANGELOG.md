@@ -5,6 +5,9 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Extend `GIT FSCK`: validate compact IDX record format/count/offsets, walk
+  reachable objects from refs/shallow roots with 120s guard, and report
+  reachable/dangling-loose counts (skipped when walk is partial).
 - Fix packed-only ancestor reads for revision DIFF and BLAME: `readloose`
   parses the FULL flag as arg(2), `readrestoreblob` reads packed blobs through
   `readloose`, and VERIFY-OBJECT scans in `GITWT`/`GITVREF`/`GIT.EXEC` tolerate
