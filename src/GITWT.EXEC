@@ -3657,11 +3657,36 @@ matchliteral:
 
 scanuntracked: procedure expose mapcount mapfn. mapft. mapfm.,
  workpathhexmax untrackedcount untrackedfn. untrackedft. untrackedfm.,
- untrackedpathhex.
+ untrackedpathhex. objectfm
  parse arg scanmode
  scanmode=translate(scanmode)
  untrackedcount=0
  drop untrackedfn. untrackedft. untrackedfm. untrackedpathhex.
+ drop ign. ignneg.
+ ign.0=0
+ ignneg.0=0
+ 'STATE GITIGNOR REPO' objectfm
+ if rc=0 then do
+  drop igf.
+  'EXECIO * DISKR GITIGNOR REPO' objectfm '1 (STEM IGF. FINIS'
+  if rc=0 then do
+   do igi=1 to igf.0
+    igl=strip(igf.igi)
+    if igl='' | left(igl,1)='#' then iterate
+    ignnegate=0
+    if left(igl,1)='!' then do
+     ignnegate=1
+     igl=strip(substr(igl,2))
+    end
+    igl=translate(igl)
+    if igl='' then iterate
+    ignn=ign.0+1
+    ign.ignn=igl
+    ignneg.ignn=ignnegate
+    ign.0=ignn
+   end
+  end
+ end
  if queued()\=0 then return 'ERROR'
  listcmd='LISTFILE * * '||scanmode||' (STACK'
  address command listcmd
@@ -3718,6 +3743,21 @@ scanuntracked: procedure expose mapcount mapfn. mapft. mapfm.,
    if compare(untrackedpathhex.ui,candidatehex)=0 then duplicate=1
   end
   if duplicate=1 then iterate
+  ignname=scanfn||'.'||scanft
+  ignskip=0
+  do igni=1 to ign.0
+   ignpat=ign.igni
+   ignmatch=0
+   if pos('*',ignpat)>0 | pos('?',ignpat)>0 then do
+    if fnmatch(ignpat,ignname) then ignmatch=1
+   end
+   else if ignpat=ignname then ignmatch=1
+   if ignmatch=1 then do
+    if ignneg.igni=1 then ignskip=0
+    else ignskip=1
+   end
+  end
+  if ignskip=1 then iterate
   untrackedcount=untrackedcount+1
   untrackedfn.untrackedcount=scanfn
   untrackedft.untrackedcount=scanft
@@ -6378,3 +6418,27 @@ asciitocms:
  call toasciihex cms
  if translate(result)\=translate(ah) then return 'ERROR'
  return cms
+
+fnmatch: procedure
+ parse arg pat,str
+ pi=1; si=1
+ star=0; starm=0
+ do while si<=length(str)
+  pc=substr(pat,pi,1)
+  sc=substr(str,si,1)
+  if pi<=length(pat) & (pc='?' | pc=sc) then do
+   pi=pi+1; si=si+1
+  end
+  else if pi<=length(pat) & pc='*' then do
+   star=pi; starm=si; pi=pi+1
+  end
+  else if star>0 then do
+   pi=star+1; starm=starm+1; si=starm
+  end
+  else return 0
+ end
+ do while pi<=length(pat) & substr(pat,pi,1)='*'
+  pi=pi+1
+ end
+ if pi>length(pat) then return 1
+ return 0

@@ -17511,3 +17511,12 @@ Host: `python3 tests/test-rebase.py` PASS (9). 80-col checks clean for
   Scratch artifacts erased after test; B backups preserved.
 - Host guards: `tests/test-blame.py` PASS 10; `tests/test-revision-diff.py`
   updated for readsize limit form, PASS 18.
+
+## M329 GITIGNOR REPO narrow ignore (2026-11-30)
+
+- `GITWT STATUS --untracked-files=FM` reads `GITIGNOR REPO` on repo filemode
+  (8-char CMS name). Supports blank lines, # comments, literal FN.FT, * and ?
+  globs, and ! negation. No directory semantics or .gitignore mapping.
+- CMS B scratch: GITIGNOR with `B.TXT` and `*.LOG` suppressed B.TXT from
+  STATUS --SHORT --untracked-files=B; A.TXT remained clean. Artifacts cleaned.
+- Host guard: `tests/test-gitignore.py` PASS 5.

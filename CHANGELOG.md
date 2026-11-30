@@ -5,6 +5,7 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Add narrow `GITIGNOR REPO` support for untracked STATUS scan: comments, literal names, `*`/`?` globs, and `!` negation. CMS B verified ignored `B.TXT` suppressed in `STATUS --SHORT --untracked-files=B`.
 - Extend `GIT FSCK`: validate compact IDX record format/count/offsets. A
   reachability/dangling walk prototype was tested on CMS G but exceeded the
   120s budget; it is currently skipped pending a fast native/helper path.
