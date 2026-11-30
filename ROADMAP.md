@@ -52,7 +52,7 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 |---|---|---|
 | Repository minidisk selection | Narrow | M306 keeps runtime/support files on G and uses `--FM <letter>` for per-minidisk repository data; clone validates capacity and an empty namespace. |
 | Credential-at-rest protection | Narrow | `GHCRED` remains plaintext. M321 documents CP minidisk controls, backup exclusion, bridge-side injection, token rotation, and the absence of secure wipe/native TLS in `SECURITY.md`. |
-| Deep clone / `--unshallow` | Missing | M325 adds `GIT PACK-INDEX`, a compact OID-to-PACK index, and a raw-PACK `PACK-READ` path verified on CMS B (ordinary 2.49s, OFS delta 39.6s). 224 objects produced a 234-record, 5-block `OIDX`; projected ~315 blocks for 14,204 objects. LOG/DIFF/BLAME still do not follow packed ancestors, and `--unshallow` is not implemented. |
+| Deep clone / `--unshallow` | Missing | M325 adds `GIT PACK-INDEX`, a compact OID-to-PACK index, and a raw-PACK `PACK-READ` path verified on CMS B (ordinary 2.49s, OFS delta 39.6s). 224 objects produced a 234-record, 5-block `OIDX`; projected ~315 blocks for 14,204 objects. M326 makes LOG read packed ancestors; DIFF/BLAME still fail closed there. `--unshallow` is not implemented because pull expands every fetched object loose. |
 | Multi-remote fetch / `fetch --all` / prune | Narrow | M321 fetches the current branch from one or all configured remotes with unique retained artifacts and CAS tracking refs. Prune removes stale tracking refs only after successful discovery. No all-branch refspec fetch. Host-proven only. |
 | Push force-with-lease | Narrow | M321 compares tracking-ref or explicit expected-old OIDs with a fresh advertisement before non-fast-forward updates. Exact ref acceptance and tracking-ref CAS are required. Host-proven only. |
 | Push branch/tag deletion | Narrow | M321 requires `delete-refs`, uses the advertised old OID and zero target, preserves local refs, and CAS-deletes branch tracking refs. Host-proven only. |
@@ -62,7 +62,7 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 
 | Item | Status | Notes |
 |---|---|---|
-| `fsck`-equivalent sweep | Narrow | M320 re-hashes every loose object and raw PACK, then verifies every REF2 target and preserves a unique inventory artifact. M324 persists shallow roots and LOG consumes them; FSCK does not yet read `GITSHAL REPO`. Graph reachability, dangling classification, and custom stage/index audits remain. |
+| `fsck`-equivalent sweep | Narrow | M320 re-hashes every loose object and raw PACK, then verifies every REF2 target and preserves a unique inventory artifact. M324 persists shallow roots; M326 validates `GITSHAL REPO` and each compact `OIDX` count inside FSCK. Graph reachability, dangling classification, and deep index content reconciliation remain. |
 | Alternates / shared store | Missing | — |
 | Incremental repack | Narrow | M299 GC + `REPACK`; no incremental policy. |
 | Depth-1 history boundary | Narrow | M311 sends `deepen 1`; M324 persists upload-pack `shallow` roots in `GITSHAL REPO` through `GIT SHALLOW-SET`/`SHALLOW-LIST` and `GITPOST`. LOG reports the recorded root and fails closed for an unrecorded missing parent. CMS B verified boundary `BE43A71F...` and fail-closed `LOG MISSING PARENT NOT MARKED SHALLOW`. Full history and `--unshallow` remain missing. |

@@ -1232,7 +1232,8 @@ if "GIT VERIFY-OBJECT" in blob:
     raise SystemExit('M260 re-hashes large blobs in REXX')
 for token in ("translate(word(vb.1,2))\\=ll_id",
               "translate(word(vb.2,2))\\='BLOB'",
-              "if vb_hex\\=vb_size*2 then return 'ERROR'"):
+              "if vb_hex\\=vb_size*2 then return 'ERROR'",
+              "'PACK-VERIFY' ll_id"):
     if token not in blob:
         raise SystemExit(f'M260 loose blob guard missing {token!r}')
 if "drop ll_bseen. ll_tseen." not in src:
@@ -1252,17 +1253,18 @@ shallow = section('trylooselog:\n', '/* Loose-store GIT SHOW fallback')
 for token in ("ll_shallow=''", "if ll_hop=0 then do",
               "ll_shallow=ll_oid.ll_count",
               "say 'LOG SHALLOW BOUNDARY' ll_shallow",
-              "if result='PACKED' then do"):
+              "LOG MISSING PARENT NOT MARKED SHALLOW"):
     if token not in shallow:
         raise SystemExit(f'M260 shallow boundary guard missing {token!r}')
+if "PACKED" in shallow:
+    raise SystemExit('M260 still refuses packed ancestors instead of reading them')
 if ("if result='MISSING' then do\n"
     "    say 'LOG COMMIT NOT FOUND'") in shallow:
     raise SystemExit('M260 fails the whole log at the shallow boundary')
 readobj = section('readllobj:\n', '/* Extract tree, first parent')
-for token in ("'STATE GITPACKS REPO' ll_ofm",
-              "'PIPE CMS EXEC GIT --FM' ll_ofm 'VERIFY-OBJECT' ll_id",
-              "then return 'PACKED'", "call llmissing",
-              "ll_looserc=rc", "ll_proberc=rc"):
+for token in ("call readllcold", "'PACK-READ' ll_id",
+              "call llmissing", "ll_looserc=rc",
+              "'PACK-READ PASS'"):
     if token not in readobj:
         raise SystemExit(f'M260 packed-ancestor guard missing {token!r}')
 shallow = section('shallowmarked:\n', '/* Read and verify one loose object')
@@ -3188,10 +3190,10 @@ for token in ("call packread oid", "packread: procedure",
               "call hashstored pctype,pchex", "result \\= pcoid"):
     if token not in block:
         raise SystemExit(f'M299 pack reader source guard missing {token!r}')
-for token in ("command = 'PACK-READ' then do",
+for token in ("command = 'PACK-READ' | command = 'PACK-VERIFY' then do",
               "do catpos=1 to length(datahex) by 64",
               "say 'HEX' substr(datahex,catpos,64)",
-              "say 'PACK-READ PASS'"):
+              "say 'PACK-READ PASS'", "'PACK-VERIFY'"):
     if token not in source:
         raise SystemExit(f'M299 PACK-READ output guard missing {token!r}')
 for token in ("readgcpacked: procedure", "if cmtstate=28 then do",

@@ -351,6 +351,8 @@ jobs:
         run: python3 tests/test-revision-diff.py
       - name: Test M315 direct native import
         run: python3 tests/test-m315-fast-import.py
+      - name: Test M326 cold-store LOG and FSCK guards
+        run: python3 tests/test-m326-cold-store.py
       - name: Test M316 native first checkout
         run: python3 tests/test-m316-native-checkout.py
       - name: Check M190 7736-object selective seek closure

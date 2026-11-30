@@ -37,10 +37,11 @@ for line in (TRAVERSAL + GRAPH + PARSE).splitlines():
 STUBS = """
 objectdisk:
  return 'B'
+readllcold:
+ return 'ERROR'
 readllobj:
  if left(obj.ll_id,4)='OBJ.' then do
-  if packed.ll_id=1 then return 'PACKED'
-  call shallowmarked
+   call shallowmarked
   if result='YES' then return 'SHALLOW'
   if result='NO' then return 'UNMARKED'
   if result='ABSENT' then return 'MISSING'
@@ -216,12 +217,19 @@ expect(run(child, shallow_objects, 5, oneline=True), [
     "LOG ONELINE END",
     "RC OK",
 ])
-rc, output = run(child, shallow_objects, 5, oneline=True, packed=(missing,))
-assert rc == 8
-assert output == [
-    "LOG PACKED ANCESTOR NOT READABLE " + missing,
-    "RC ERROR",
-]
+# A packed object that the cold path cannot read must still fail closed
+# when the shallow sidecar exists, never truncate silently.
+rc, output = run(child, shallow_objects, 5, oneline=True, packed=(missing,),
+                 shallow_mode='NO')
+assert rc == 8, output
+assert "LOG MISSING PARENT NOT MARKED SHALLOW " + missing in output, output
+
+# LOG must read packed ancestors through the cold path before deciding a
+# loose miss is the shallow boundary.
+readll = section("readllobj:\n", "/* Read one packed object through")
+assert readll.index("call readllcold") < readll.index("call llmissing")
+assert "'PACK-READ' ll_id" in section("readllcold:\n", "/* Extract tree")
+assert "'PACK-VERIFY' ll_id" in section("verifyllcold:\n", "/* Parse one raw tree")
 
 control = "23" * 20
 long_subject = "34" * 20

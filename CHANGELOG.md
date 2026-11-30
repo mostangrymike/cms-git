@@ -5,6 +5,11 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Add M326 packed-ancestor LOG: `GITVREF` reads commits, trees, and blobs from
+  raw PACKs through `PACK-READ`/`PACK-VERIFY` before classifying a shallow
+  boundary. `GIT PACK-INDEX` writes only `IDX1`/`IDX` records, and `GIT FSCK`
+  validates `GITSHAL REPO` plus every compact index count. CMS B verified cold
+  LOG in 17.67s and FSCK in 42.29s.
 - Add M325 compact raw-PACK index and cold read path: `GIT PACK-INDEX` writes
   `<pack> OIDX`, and `GITFIN INDEX`/`CAT` read OIDs directly from raw PACKs
   including OFS deltas. `PACK-READ` uses the cold path without a legacy stage

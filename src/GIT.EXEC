@@ -467,16 +467,24 @@ if command = 'PACK-INDEX' then do
    end
    pixpass=0
    pixcount=0
+   drop pixidx.
+   pixidx.0=0
    do pii=1 to pixout.0
       if left(pixout.pii,16)='FAST INDEX PASS ' then pixpass=pixpass+1
-      if left(pixout.pii,4)='IDX ' then pixcount=pixcount+1
+      if left(pixout.pii,5)='IDX1 ' | left(pixout.pii,4)='IDX ' then do
+         pixslot=pixidx.0+1
+         pixidx.0=pixslot
+         pixidx.pixslot=pixout.pii
+         if left(pixout.pii,4)='IDX ' then pixcount=pixcount+1
+      end
    end
-   if pixpass\=1 | pixcount<1 then do
+   if pixpass\=1 | pixcount<1 | pixidx.1='' |,
+      left(pixidx.1,5)\='IDX1 ' then do
       say 'GIT: compact index summary missing'
       exit 8
    end
-   'EXECIO' pixout.0 'DISKW' pixfn 'OIDX' objectfm,
-      '1 (STEM PIXOUT. FINIS'
+   'EXECIO' pixidx.0 'DISKW' pixfn 'OIDX' objectfm,
+      '1 (STEM PIXIDX. FINIS'
    if rc\=0 then exit 8
    say 'PACK INDEX' pixfn pixcount
    exit 0
@@ -1184,8 +1192,47 @@ if command = 'FSCK' then do
          say 'GIT FSCK: invalid PACK inventory record'
          exit 8
       end
-      'EXEC GITFFAST PACKCHECK' objectfm fsfn
-      if rc\=0 then exit 8
+      drop fspc.
+      fspc.0=0
+      'PIPE CMS EXEC GITFFAST PACKCHECK' objectfm fsfn '| STEM FSPC.'
+      fspcrc=rc
+      if fspcrc\=0 then exit 8
+      fspcpass=0
+      fspcobjects=''
+      do fspci=1 to fspc.0
+         if word(fspc.fspci,1)='FAST' & word(fspc.fspci,2)='PACK' &,
+            word(fspc.fspci,3)='CHECK' & word(fspc.fspci,4)='PASS' &,
+            word(fspc.fspci,5)='OBJECTS' then do
+            fspcpass=1
+            fspcobjects=word(fspc.fspci,6)
+         end
+      end
+      if fspcpass\=1 | datatype(fspcobjects,'W')\=1 then do
+         say 'GIT FSCK: PACK verification framing failed for' fsfn
+         exit 8
+      end
+      'SET CMSTYPE HT'
+      'STATE' fsfn 'OIDX' objectfm
+      fsoidxrc=rc
+      'SET CMSTYPE RT'
+      if fsoidxrc=0 then do
+         drop fsih.
+         'EXECIO 1 DISKR' fsfn 'OIDX' objectfm '1 (STEM FSIH.'
+         if rc\=0 | fsih.0\=1 | words(fsih.1)\=2 |,
+            word(fsih.1,1)\='IDX1' then do
+            say 'GIT FSCK: invalid compact index for' fsfn
+            exit 8
+         end
+         if word(fsih.1,2)\=fspcobjects then do
+            say 'GIT FSCK: compact index count does not match PACK for' fsfn
+            exit 8
+         end
+         say 'FSCK INDEX' fsfn word(fsih.1,2)
+      end
+      else if fsoidxrc\=28 then do
+         say 'GIT FSCK: cannot inspect compact index for' fsfn
+         exit 8
+      end
    end
    drop fsrefs.
    fsrefs.0=0
@@ -1239,8 +1286,46 @@ if command = 'FSCK' then do
       say 'GIT FSCK: symbolic HEAD is missing'
       exit 8
    end
+   fsshallow=0
+   'SET CMSTYPE HT'
+   'STATE GITSHAL REPO' objectfm
+   fsshrc=rc
+   'SET CMSTYPE RT'
+   if fsshrc=0 then do
+      drop fssh.
+      'EXECIO * DISKR GITSHAL REPO' objectfm '1 (STEM FSSH. FINIS'
+      if rc\=0 | fssh.0<1 | words(fssh.1)\=2 |,
+         word(fssh.1,1)\='SHAL1' then do
+         say 'GIT FSCK: invalid shallow root file'
+         exit 8
+      end
+      fsshcount=word(fssh.1,2)
+      if datatype(fsshcount,'W')\=1 | fsshcount<0 | fsshcount>64 |,
+         fsshcount\=fssh.0-1 then do
+         say 'GIT FSCK: invalid shallow root count'
+         exit 8
+      end
+      do fssi=2 to fssh.0
+         if words(fssh.fssi)\=2 | word(fssh.fssi,1)\='OID' then do
+            say 'GIT FSCK: invalid shallow root record'
+            exit 8
+         end
+         fsshold=translate(word(fssh.fssi,2))
+         if length(fsshold)\=40 |,
+            verify(fsshold,'0123456789ABCDEF')\=0 then do
+            say 'GIT FSCK: invalid shallow root OID'
+            exit 8
+         end
+      end
+      fsshallow=fsshcount
+   end
+   else if fsshrc\=28 then do
+      say 'GIT FSCK: cannot inspect shallow roots'
+      exit 8
+   end
    say 'FSCK LOOSE OBJECTS VERIFIED' fscount
    say 'FSCK PACKS VERIFIED' fspackcount
+   say 'FSCK SHALLOW ROOTS' fsshallow
    say 'FSCK REFS VERIFIED' fsfoundrefs
    say 'FSCK PASS'
    exit 0
@@ -3143,7 +3228,7 @@ if command = 'CHECKOUT' then do
 end
 
 if command = 'VERIFY-OBJECT' | command = 'CAT-OBJECT' |,
-   command = 'PACK-READ' then do
+   command = 'PACK-READ' | command = 'PACK-VERIFY' then do
    parse var rest oid extra
    oid = translate(oid)
    if oid = '' | extra \= '' | length(oid) \= 40 then do
@@ -3174,6 +3259,13 @@ if command = 'VERIFY-OBJECT' | command = 'CAT-OBJECT' |,
          end
       end
       say 'PACK-READ PASS'
+      exit 0
+   end
+   if command='PACK-VERIFY' then do
+      say 'OID' storedoid
+      say 'TYPE' objtype
+      say 'SIZE' length(datahex)%2
+      say storedoid 'OK'
       exit 0
    end
    say 'OID' storedoid

@@ -64,8 +64,10 @@ Use two minidisks with one repository remaining on its selected minidisk:
 2. Store older history as raw hexadecimal PACK files on a second accessed
    minidisk.
 3. M325 added a compact OID-to-PACK index (`GIT PACK-INDEX`, `<pack> OIDX`) and
-   a raw-PACK `PACK-READ` path through `GITFIN INDEX`/`CAT`. Do not use the
-   current large custom `STAGE` representation as the cold-store format.
+   a raw-PACK `PACK-READ` path through `GITFIN INDEX`/`CAT`. M326 made LOG read
+   packed commits, trees, and blobs, and made FSCK validate the index count and
+   `GITSHAL REPO`. Do not use the current large custom `STAGE` representation
+   as the cold-store format.
 4. Extend `GITPACKS REPO` records with PACK identity, checksum, object count,
    and filemode.
 5. Add ordered multi-minidisk lookup with an explicit duplicate-copy policy.

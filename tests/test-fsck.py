@@ -33,8 +33,14 @@ source = source.replace(
     "      '1 (STEM FSOBJECT. FINIS'", "rc=0")
 source = source.replace("'EXEC GITFFAST SWEEP' objectfm fslistfn",
                         "call checksweep")
-source = source.replace("'EXEC GITFFAST PACKCHECK' objectfm fsfn",
+source = source.replace("'PIPE CMS EXEC GITFFAST PACKCHECK' objectfm fsfn '| STEM FSPC.'",
                         "call checkpack fsfn")
+source = source.replace("'STATE' fsfn 'OIDX' objectfm", "call oidxstate")
+source = source.replace("'EXECIO 1 DISKR' fsfn 'OIDX' objectfm '1 (STEM FSIH.'",
+                        "call oidxread")
+source = source.replace("'STATE GITSHAL REPO' objectfm", "call shalstate")
+source = source.replace("'EXECIO * DISKR GITSHAL REPO' objectfm '1 (STEM FSSH. FINIS'",
+                        "call shalread")
 source = source.replace(
     "'EXECIO * DISKR GITREF2 REPO' objectfm '1 (STEM FSREFS. FINIS'",
     "call refsout")
@@ -42,7 +48,7 @@ source = source.replace("'PIPE CMS' fsvcmd '| STEM FSVERIFY.'",
                         "call verifyobject")
 driver = (
     "parse arg rest\ncommand='FSCK'\nobjectfm='B'\nrest=''\n"
-    "badlist=0\nfailpack=0\nfailref=0\n"
+    "badlist=0\nfailpack=0\nfailref=0\noidxmode=0\nshalmode=0\n"
 )
 stubs = """
 listloose:
@@ -68,6 +74,32 @@ checkpack:
  parse arg pf
  say 'PACK' pf
  if failpack=1 then rc=8
+ else do
+  fspc.0=2
+  fspc.1='FAST PACK CHECK PASS OBJECTS 9 ORDINARY 9 OFS 0 REF 0'
+  fspc.2='FAST MAX REPR 190 COMPRESSED 136 RESULT 190 CACHED 631 PEAK 0'
+  rc=0
+ end
+ return 'OK'
+oidxread:
+ fsih.0=1
+ if oidxmode=1 then fsih.1='IDX1 8'
+ else fsih.1='IDX1 9'
+ rc=0
+ return 'OK'
+oidxstate:
+ if oidxmode=0 then rc=28
+ else rc=0
+ return 'OK'
+shalread:
+ fssh.0=2
+ fssh.1='SHAL1 1'
+ if shalmode=1 then fssh.2='OID zzz'
+ else fssh.2='OID '||copies('A',40)
+ rc=0
+ return 'OK'
+shalstate:
+ if shalmode=0 then rc=28
  else rc=0
  return 'OK'
 refsout:
@@ -110,7 +142,8 @@ assert rc == 0, output
 assert output[0].startswith("FSCK LIST FSCK"), output
 assert output[1:] == [
     "SWEEP", "PACK M304PK", "FSCK LOOSE OBJECTS VERIFIED 2",
-    "FSCK PACKS VERIFIED 1", "FSCK REFS VERIFIED 1", "FSCK PASS",
+    "FSCK PACKS VERIFIED 1", "FSCK SHALLOW ROOTS 0",
+    "FSCK REFS VERIFIED 1", "FSCK PASS",
 ], output
 
 for old, new, expected in (
@@ -123,4 +156,18 @@ for old, new, expected in (
     if expected is not None:
         assert expected in output, output
 
-print("FSCK HOST GUARDS PASS 4")
+for setting, expected in (
+    ("oidxmode=1", "GIT FSCK: compact index count does not match PACK"),
+    ("shalmode=1", "GIT FSCK: invalid shallow root OID"),
+):
+    rc, output = run(program.replace("oidxmode=0", setting, 1)
+                     if setting.startswith("oidx") else
+                     program.replace("shalmode=0", setting, 1))
+    assert rc == 8, output
+    assert expected in '\n'.join(output), output
+
+rc, output = run(program.replace("oidxmode=0", "oidxmode=2", 1))
+assert rc == 0, output
+assert "FSCK INDEX M304PK 9" in output, output
+
+print("FSCK HOST GUARDS PASS 7")

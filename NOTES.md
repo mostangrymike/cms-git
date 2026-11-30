@@ -17412,3 +17412,27 @@ full-history measurement. The 175-command host gate passed in 392.7 seconds.
 Deep LOG/DIFF/BLAME against packed ancestors and `--unshallow` remain open.
 
 GitHub Actions run `46332197231` for commit `df20c0b` passed all six jobs after two host-only fixes (conditional OFS delta fixture and GCC indentation). Earlier runs `46331579859` and `46331894182` failed in the M315 host test.
+
+## M326 — packed-ancestor LOG and FSCK shallow/index checks
+
+LOG now reads packed commits, trees, and blobs through `GIT PACK-READ` after a
+loose miss. Packed blobs are hash-checked with the new `GIT PACK-VERIFY`, which
+emits only OID/TYPE/SIZE plus `<oid> OK` so REXX does not build a second copy
+of the hex body. GIT prints loose and registry misses before the object
+records, so the REXX parser scans for the OID marker instead of assuming fixed
+line positions. A packed object that cannot be read still falls through to
+`GITSHAL REPO`: a recorded root is a shallow boundary, an unrecorded one fails
+closed.
+
+`GIT PACK-INDEX` now writes only `IDX1`/`IDX` records. Earlier indexes also
+contained GITFIN progress lines; they still parse for CAT but fail the new
+FSCK count check, so regenerate them. FSCK validates `GITSHAL REPO` and
+compares each `<pack> OIDX` header count with `GITFFAST PACKCHECK`.
+
+CMS B measurements: a 3-commit host fixture (`6737232C`, `59B2EDA1`,
+`ED89B367`) was imported from a 584-byte raw PACK, indexed, then every object
+except the head commit was erased. `GIT LOG --oneline -3` returned the same
+three subjects in 17.67s. After restoring `M325RFB2`/`M325MTB` metadata and
+erasing the fixture, `GIT FSCK` passed in 42.29s with 224 loose objects one
+PACK, `FSCK INDEX PULLNX01 224`, `FSCK SHALLOW ROOTS 1`, and two refs. The
+175-command host gate and Actions run are recorded in `STATUS.md`.
