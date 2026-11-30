@@ -820,7 +820,9 @@ static int cat_resolve(struct idxent *ix,unsigned long count,unsigned long k,
   *outtype=type;
   return 1;
  }
- for(bi=0,i=0;bi<count;bi++) if(ix[bi].pos==base) { i=1; break; }
+ for(bi=0,i=0;bi<count;bi++) {
+  if(ix[bi].pos==base) { i=1; break; }
+ }
  if(!i) return 0;
  if(!cat_resolve(ix,count,bi,pack,end,&basebody,&basesz,outtype,depth+1))
   return 0;
@@ -886,8 +888,11 @@ static int cat_object(char fm,const char *want) {
  if(!pack) { free(ix); puts("FAST CAT PACK ALLOC FAIL"); return 8; }
  f=fopen("dd:PACKIN","r");
  if(!f||!load_pack(f,pack,bytes)) {
-  if(f) fclose(f); free(pack); free(ix);
-  puts("FAST CAT PACK LOAD FAIL"); return 8;
+  if(f) fclose(f);
+  free(pack);
+  free(ix);
+  puts("FAST CAT PACK LOAD FAIL");
+  return 8;
  }
  fclose(f);
  if(bytes<32||pack[0]!=0x50||pack[1]!=0x41||pack[2]!=0x43||pack[3]!=0x4b) {
