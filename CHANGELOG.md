@@ -12,7 +12,7 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
   for loose+OIDX-backed packed reachability, dangling-loose, and
   dangling-packed reporting; GIT.EXEC FSCK uses 50s/60s budgets (CMS G: RC 0,
   116.31s, 384 reachable, 1241 dangling loose, 7 dangling packed, 17 refs,
-  26 packs). Packed traversal without OIDX remains.
+  26 packs). FSCK auto-generates missing compact OIDX when budget allows; REACH still limited if OIDX missing and budget exceeded.
 - Fix packed-only ancestor reads for revision DIFF and BLAME: `readloose`
   parses the FULL flag as arg(2), `readrestoreblob` reads packed blobs through
   `readloose`, and VERIFY-OBJECT scans in `GITWT`/`GITVREF`/`GIT.EXEC` tolerate

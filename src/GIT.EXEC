@@ -1216,6 +1216,23 @@ if command = 'FSCK' then do
       'STATE' fsfn 'OIDX' objectfm
       fsoidxrc=rc
       'SET CMSTYPE RT'
+      if fsoidxrc=28 then do
+         fsel=time('S')-fsstart; if fsel<0 then fsel=fsel+86400
+         if fsel<=90 then do
+            'FILEDEF PACKIN DISK' fsfn 'PACK' objectfm
+            'PIPE CMS GITFIN INDEX' objectfm,
+               '| LOCATE /IDX/ | DISK' fsfn 'OIDX' objectfm
+            fsidxrc=rc
+            'FILEDEF PACKIN CLEAR'
+            if fsidxrc=0 then do
+               say 'FSCK INDEX GENERATED' fsfn
+               'SET CMSTYPE HT'
+               'STATE' fsfn 'OIDX' objectfm
+               fsoidxrc=rc
+               'SET CMSTYPE RT'
+            end
+         end
+      end
       if fsoidxrc=0 then do
          drop fsih.
          'EXECIO * DISKR' fsfn 'OIDX' objectfm '1 (STEM FSIH. FINIS'

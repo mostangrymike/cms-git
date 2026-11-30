@@ -17561,3 +17561,10 @@ Host: `python3 tests/test-rebase.py` PASS (9). 80-col checks clean for
   `FSCK DANGLING PACKED SKIPPED`.
 - CMS G: `GIT --FM G FSCK` RC 0, 116.31s, 384 reachable, 1241 dangling loose,
   7 dangling packed, 17 refs, 26 packs, PASS.
+
+## FSCK auto-generates missing OIDX (2026-11-30)
+
+- `GIT.EXEC FSCK`: if PACK has no OIDX and elapsed<=90s, generate via
+  `GITFIN INDEX ... | LOCATE /IDX/ | DISK fn OIDX fm`, then validate/IDXCHECK.
+- CMS G: erased S4PACK OIDX, FSCK RC 0 115.34s reported
+  `FSCK INDEX GENERATED S4PACK`, `FSCK INDEX S4PACK 8`, PASS.
