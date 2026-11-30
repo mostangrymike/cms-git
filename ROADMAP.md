@@ -98,3 +98,5 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 2. Persist shallow roots and implement the split raw-PACK store from `docs/M320-OBJECT-STORE.md`.
 3. Add a vetted credential service or encryption library; do not deploy ad-hoc encoding.
 4. Expand differential coverage beyond STATUS after the CI split is measured.
+
+- Note: Full-history measurement blocked; M273P021 PACK A on A is corrupted (PIPE premature EOF, no backup).

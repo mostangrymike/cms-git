@@ -236,6 +236,8 @@ disagrees with this page, this page wins. Last updated 2026-11-30.
   packed-only BLAME and revision DIFF RC 0. M327 implements deepen/unshallow
   request and sidecar refresh; fetched packs are still expanded loose, so full
   unshallow is limited by loose-store disk/time on large repositories.
+- Full-history measurement blocked: `M273P021 PACK A` on A is corrupted
+  (PIPE premature EOF; PACKCHECK `FAST PACK SIZE/HEX FAIL`); no backup copy found.
 - M309 is narrow: CMS text records only, bounded by the existing M303 ceilings
   (2,048 records and 65,536 LCS cells per side). It emits ordered line markers
   rather than Git-style unified hunk headers or context lines, and ignores
