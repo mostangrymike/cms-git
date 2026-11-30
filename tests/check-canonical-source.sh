@@ -5279,18 +5279,20 @@ fact = Path(sys.argv[3]).read_text()
 required = (
     "depth=0",
     "depth=val",
-    "if depth>0 & have='' then do",
+    "deepend=1",
+    "if depth>0 & (have='' | deepend=1) then do",
     "deepen='deepen '||depth",
+    "shqline='shallow '||shalreq.shqi",
     "call toasciihex '0000'",
     "call toasciihex '0009done'",
 )
 for token in required:
     if token not in post:
         raise SystemExit(f'M311 shallow request guard missing {token!r}')
-if "if depth>0 & have\\='' then do" in post:
-    raise SystemExit('M311 clone must request depth only when HAVE is empty')
+if "deepend=0" not in post:
+    raise SystemExit('M311 deepen must be opt-in; HAVE stays incremental')
 for token in ("if have\\='' then postopt=' HAVE '||have",
-              "else if depth>0 then postopt=' DEPTH '||depth"):
+              "postopt=' DEPTH '||depth||' REFRESH'"):
     if token not in fpack:
         raise SystemExit(f'M311 fetch option guard missing {token!r}')
 closure = fact[fact.index('verify_closure:'):]

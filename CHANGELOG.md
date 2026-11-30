@@ -5,6 +5,12 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Add M327 deepening: `GIT FETCH-PACK` and `GIT PULL` accept
+  `DEPTH n`/`--unshallow`, replace the shallow sidecar through numbered
+  backups, answer the server's shallow announcement with the required
+  second `done`, and index the deepened pack. A CMS fetch of
+  `octocat/Hello-World` grew from 3 objects at depth 1 to 7 objects at
+  depth 2, with both ancestors readable through `PACK-VERIFY`.
 - Add M326 packed-ancestor LOG: `GITVREF` reads commits, trees, and blobs from
   raw PACKs through `PACK-READ`/`PACK-VERIFY` before classifying a shallow
   boundary. `GIT PACK-INDEX` writes only `IDX1`/`IDX` records, and `GIT FSCK`

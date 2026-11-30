@@ -1976,10 +1976,35 @@ if command='PULL' then do
           pullbranch pullextra
    end
    if pullremote='' | pullbridge='' | pullport='' | pullpack='' |,
-      pullindex='' | pullextra\='' then do
-      say 'Usage: GIT PULL remote bridge port pack index [branch|HEAD]'
+      pullindex='' then do
+      say 'Usage: GIT PULL remote bridge port pack index [branch|HEAD]',
+          '[DEPTH n|--UNSHALLOW]'
       say '   or: GIT PULL  (uses first configured remote and default bridge)'
       exit 4
+   end
+   pulldepth=0
+   pullunshallow=0
+   do while strip(pullextra)\=''
+      parse var pullextra pullkw pullval pullextra
+      pullkw=translate(pullkw)
+      if pullkw='DEPTH' then do
+         if datatype(pullval,'W')\=1 | pullval<1 | pullval>65535 then do
+            say 'GIT PULL: depth must be 1 through 65535'
+            exit 4
+         end
+         pulldepth=pullval
+      end
+      else if pullkw='--UNSHALLOW' | pullkw='UNSHALLOW' then do
+         if pullval\='' then do
+            say 'GIT PULL: --unshallow takes no value'
+            exit 4
+         end
+         pullunshallow=1
+      end
+      else do
+         say 'GIT PULL: unknown option' pullkw
+         exit 4
+      end
    end
    if pullbranch='' then pullbranch='HEAD'
    call validremotename pullremote
@@ -2014,7 +2039,8 @@ if command='PULL' then do
    stale.2=pullpack 'META' objectfm
    stale.3=pullpack 'STAGE' objectfm
    stale.4=pullindex 'INDEX' objectfm
-   do sci=1 to 4
+   stale.5=pullpack 'OIDX' objectfm
+   do sci=1 to 5
       parse var stale.sci sfn sft sfm
       'STATE' sfn sft sfm
       if rc=0 then do
@@ -2083,6 +2109,8 @@ if command='PULL' then do
        ' '||pullremote||' '||pullbridge||' '||pullport||' '||pullpack||' '||,
        pullrequest
    if pullhave\='' then fetchcmd=fetchcmd||' HAVE '||pullhave
+   if pullunshallow=1 then fetchcmd=fetchcmd||' UNSHALLOW'
+   else if pulldepth>0 then fetchcmd=fetchcmd||' DEPTH '||pulldepth
    'PIPE CMS' fetchcmd '| STEM FETCHOUT.'
    if rc\=0 then do
       say 'GIT PULL: fetch failed; local refs and workfiles unchanged'
@@ -2149,6 +2177,16 @@ if command='PULL' then do
    if rc\=0 then do
       say 'GIT PULL: direct native import failed; pack retained'
       exit rc
+   end
+   /* A deepened pack holds ancestors that the loose store may also hold.
+      Index the retained pack so LOG can read cold objects after the loose
+      copies are reclaimed. */
+   if pulldepth>0 | pullunshallow=1 then do
+      'EXEC GIT --FM' objectfm 'PACK-INDEX' pullpack
+      if rc\=0 then do
+         say 'GIT PULL: deepened pack index failed; pack retained'
+         exit 8
+      end
    end
    call localbranchtip currentbranch
    pullold=result

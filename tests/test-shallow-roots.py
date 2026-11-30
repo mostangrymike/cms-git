@@ -60,8 +60,13 @@ rc, output = run(("shallow " + oid + "\n").encode("ascii"))
 assert rc == 0, output
 assert output == ["RC OK", "N 1", "OID " + oid.upper()], output
 
+# GitHub omits the trailing LF on a shallow pkt-line.
+rc, output = run(("shallow " + oid).encode("ascii"))
+assert rc == 0, output
+assert output == ["RC OK", "N 1", "OID " + oid.upper()], output
+
 rc, output = run(("shallow " + oid + "x\n").encode("ascii"))
 assert rc == 0, output
 assert output == ["RC ERROR", "N 1"], output
 
-print("SHALLOW ROOTS HOST GUARDS PASS 2")
+print("SHALLOW ROOTS HOST GUARDS PASS 3")

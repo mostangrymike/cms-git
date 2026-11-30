@@ -17436,3 +17436,28 @@ three subjects in 17.67s. After restoring `M325RFB2`/`M325MTB` metadata and
 erasing the fixture, `GIT FSCK` passed in 42.29s with 224 loose objects one
 PACK, `FSCK INDEX PULLNX01 224`, `FSCK SHALLOW ROOTS 1`, and two refs. The
 175-command host gate and Actions run are recorded in `STATUS.md`.
+
+## M327 — deepen / unshallow fetch
+
+`GIT FETCH-PACK` accepts `DEPTH n` (1..65535) and `UNSHALLOW`; `GIT PULL`
+accepts `DEPTH n` and `--unshallow`. Depth is a fresh shallow re-request
+without `HAVE`: the server sends total commit depth `n`, and a previously
+missing boundary object is returned. `GITPOST` answers the server `shallow`
+announcement with a second `done`, accepts a shallow pkt-line with or without
+trailing LF, tolerates a peer reset after a complete chunked body, and
+replaces `GITSHAL REPO` only after copying the old sidecar to a numbered
+`GITSHAL Bnn` backup. `GITPOST` also accepts explicit `SHALLOW oid` request
+roots for standard clients. `GIT PULL` erases a stale `OIDX` and regenerates
+`PACK-INDEX` after importing a deepened pack; it still expands objects loose.
+
+CMS B target proof: `octocat/Hello-World` depth 1 -> 3 objects (commit
+`7FD1A60B` + tree + blob), depth 2 -> 7 objects adding parent `7629413`
+and grandparent `553C207`, sidecar `SHAL1 1` -> `SHAL1 2`, `PACK-VERIFY`
+OK on both ancestors, repo restored. Transport limitation: shallow packs on
+`cms-git-push-test` (1.09 MB) repeatedly abort with `GITPOST: failed at
+RECV` near 0.9 MB received; small packs succeed, so full-history `--unshallow`
+is not target proven. This looks like a CMS receive-path cap, not protocol
+logic; a large-response socket review or a chunked download resume is the
+next defect to file. projectmem writers are broken on this machine (they
+resolve `/Users/mikewommack/.projectmem`, not `cms-git/.projectmem`, and
+`issues/0001-...md` is missing), so events were recorded in docs instead.

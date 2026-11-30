@@ -63,6 +63,8 @@ Use two minidisks with one repository remaining on its selected minidisk:
    the repository minidisk.
 2. Store older history as raw hexadecimal PACK files on a second accessed
    minidisk.
+3. M327 deepening keeps the raw pack and rewrites only the shallow boundary;
+   it does not yet switch the importer to raw-only retention.
 3. M325 added a compact OID-to-PACK index (`GIT PACK-INDEX`, `<pack> OIDX`) and
    a raw-PACK `PACK-READ` path through `GITFIN INDEX`/`CAT`. M326 made LOG read
    packed commits, trees, and blobs, and made FSCK validate the index count and
