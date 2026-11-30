@@ -17410,3 +17410,5 @@ objects were restored. Earlier A-disk `M273P021` PACK files failed
 `GITFIN PACKCHECK` with `FAST PACK SIZE/HEX FAIL`, so they were not used for the
 full-history measurement. The 175-command host gate passed in 392.7 seconds.
 Deep LOG/DIFF/BLAME against packed ancestors and `--unshallow` remain open.
+
+GitHub Actions run `46332197231` for commit `df20c0b` passed all six jobs after two host-only fixes (conditional OFS delta fixture and GCC indentation). Earlier runs `46331579859` and `46331894182` failed in the M315 host test.
