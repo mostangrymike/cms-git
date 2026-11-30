@@ -17552,3 +17552,12 @@ Host: `python3 tests/test-rebase.py` PASS (9). 80-col checks clean for
   1624 loose verified, 26 packs, 17 refs, PASS. 26 OIDX files generated on G
   from existing PACKs to enable packed traversal (additive artifacts).
 - First REACH attempt exceeded 120s (121.56s) before 50s/60s budgets were added.
+
+## FSCK dangling-packed reporting (2026-11-30)
+
+- `GITFIN REACH` now marks OIDX entries as packed and reports
+  `FSCK DANGLING PACKED n` alongside loose counts.
+- GIT.EXEC FSCK parses and reports dangling packed; on partial REACH, reports
+  `FSCK DANGLING PACKED SKIPPED`.
+- CMS G: `GIT --FM G FSCK` RC 0, 116.31s, 384 reachable, 1241 dangling loose,
+  7 dangling packed, 17 refs, 26 packs, PASS.

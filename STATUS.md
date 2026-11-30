@@ -228,7 +228,7 @@ disagrees with this page, this page wins. Last updated 2026-11-30.
   (`NOTES.md`). The final clean one-shot clone completed in 45.83s, below the
   120-second threshold. B holds the requested `main` clone; no cleanup was
   performed after the run.
-- FSCK on CMS G (2026-11-30): RC 0, 116.3s, 384 reachable, 1241 dangling loose, 1624 loose verified, 26 packs, 0 shallow roots, 17 refs. Native `GITFIN REACH` traverses loose + OIDX-backed packed objects with 50s budget; dangling-loose reported when complete.
+- FSCK on CMS G (2026-11-30): RC 0, 116.31s, 384 reachable, 1241 dangling loose, 7 dangling packed, 1624 loose verified, 26 packs, 0 shallow roots, 17 refs. Native `GITFIN REACH` traverses loose + OIDX-backed packed objects with 50s budget; dangling loose/packed reported when complete.
 - M324 removes inferred-boundary truncation where `GITSHAL REPO` exists, but
   legacy repositories without the sidecar still use the M310 inference.
   M329 fixes packed-only ancestor reads for revision DIFF and BLAME: readloose

@@ -454,7 +454,8 @@ static int read_loose_body(char fm,const char *oid,int *typeout,
 }
 
 #define REACHMAX 40000UL
-struct rnode { char oid[41]; unsigned char seen; unsigned char loose; };
+struct rnode { char oid[41]; unsigned char seen; unsigned char loose;
+                unsigned char packed; };
 
 static unsigned long rhash(const char *s) {
   unsigned long h=2166136261UL;
@@ -474,11 +475,12 @@ static struct rnode *rfind(struct rnode *tab,unsigned long cap,
 }
 
 static int rmark(struct rnode *tab,unsigned long cap,const char *oid,
-                 unsigned char loose) {
+                 unsigned char loose,unsigned char packed) {
   struct rnode *n=rfind(tab,cap,oid);
   if(!n) return 0;
-  if(!n->oid[0]) { strcpy(n->oid,oid); n->seen=0; n->loose=0; }
+  if(!n->oid[0]) { strcpy(n->oid,oid); n->seen=0; n->loose=0; n->packed=0; }
   if(loose) n->loose=1;
+  if(packed) n->packed=1;
   return 1;
 }
 
@@ -1027,7 +1029,7 @@ static int reach_objects(char fm) {
     if(!loose_full_oid(fm,line,foid)) continue;
     upcase_oid(foid);
    } else continue;
-   rmark(tab,tcap,foid,1); loosecount++;
+   rmark(tab,tcap,foid,1,0); loosecount++;
   }
   fclose(f);
  }
@@ -1037,8 +1039,29 @@ static int reach_objects(char fm) {
    char roid[41];
    if(strlen(line)!=40) continue;
    strcpy(roid,line); upcase_oid(roid);
-   rmark(tab,tcap,roid,0);
+   rmark(tab,tcap,roid,0,0);
    reach_enqueue(queue,&qtail,qcap,tab,tcap,roid);
+  }
+  fclose(f);
+ }
+ f=fopen("dd:OIDXIN","r");
+ if(f) {
+  char ol[256],pfn[16];
+  while(linein(f,ol,sizeof ol)) {
+   FILE *ixf; char ixpath[96],ixl[256],ixo[41];
+   if(strlen(ol)<1) continue;
+   strncpy(pfn,ol,15); pfn[15]=0;
+   sprintf(ixpath,"%.8s.OIDX.%c",pfn,fm);
+   ixf=fopen(ixpath,"r");
+   if(!ixf) continue;
+   while(fgets(ixl,sizeof ixl,ixf)) {
+    unsigned long p,b;
+    if(sscanf(ixl,"IDX %40s %lu %lu",ixo,&p,&b)==3) {
+     upcase_oid(ixo);
+     rmark(tab,tcap,ixo,0,1);
+    }
+   }
+   fclose(ixf);
   }
   fclose(f);
  }
@@ -1120,13 +1143,13 @@ static int reach_objects(char fm) {
        body[p+2]==0x65 && body[p+3]==0x65 && body[p+4]==0x20) {
      char h[41]; unsigned long k; for(k=0;k<40;k++) h[k]=body[p+5+k]; h[40]=0;
      ascii_oid_to_native(h); upcase_oid(h);
-     rmark(tab,tcap,h,0); reach_enqueue(queue,&qtail,qcap,tab,tcap,h);
+     rmark(tab,tcap,h,0,0); reach_enqueue(queue,&qtail,qcap,tab,tcap,h);
     } else if(e-p==47 && body[p]==0x70 && body[p+1]==0x61 &&
        body[p+2]==0x72 && body[p+3]==0x65 && body[p+4]==0x6E &&
        body[p+5]==0x74 && body[p+6]==0x20) {
      char h[41]; unsigned long k; for(k=0;k<40;k++) h[k]=body[p+7+k]; h[40]=0;
      ascii_oid_to_native(h); upcase_oid(h);
-     rmark(tab,tcap,h,0); reach_enqueue(queue,&qtail,qcap,tab,tcap,h);
+     rmark(tab,tcap,h,0,0); reach_enqueue(queue,&qtail,qcap,tab,tcap,h);
     }
     p=e+1;
    }
@@ -1139,7 +1162,7 @@ static int reach_objects(char fm) {
     if(nul+20>size) break;
     { char h[41]; unsigned long k;
       for(k=0;k<20;k++) sprintf(h+k*2,"%02X",body[nul+1+k]); h[40]=0;
-      rmark(tab,tcap,h,0); reach_enqueue(queue,&qtail,qcap,tab,tcap,h); }
+      rmark(tab,tcap,h,0,0); reach_enqueue(queue,&qtail,qcap,tab,tcap,h); }
     p=nul+21;
    }
   } else if(type==4) {
@@ -1151,7 +1174,7 @@ static int reach_objects(char fm) {
        body[p+5]==0x74 && body[p+6]==0x20) {
      char h[41]; unsigned long k; for(k=0;k<40;k++) h[k]=body[p+7+k]; h[40]=0;
      ascii_oid_to_native(h); upcase_oid(h);
-     rmark(tab,tcap,h,0); reach_enqueue(queue,&qtail,qcap,tab,tcap,h);
+     rmark(tab,tcap,h,0,0); reach_enqueue(queue,&qtail,qcap,tab,tcap,h);
     }
     if(e==p) break;
     p=e+1;
@@ -1159,16 +1182,20 @@ static int reach_objects(char fm) {
   }
   free(body);
  }
+ unsigned long danglingpk=0;
  for(i=0;i<tcap;i++) {
   if(tab[i].oid[0] && tab[i].loose && !tab[i].seen) dangling++;
+  if(tab[i].oid[0] && tab[i].packed && !tab[i].seen) danglingpk++;
  }
- printf("FSCK REACH LOADED %lu\n",loosecount);
- printf("FSCK REACH QTAIL %lu\n",qtail);
  printf("FSCK REACHABLE %lu\n",reachable);
  printf("FSCK DANGLING LOOSE %lu\n",dangling);
- if(qtail>=qcap) printf("FSCK REACH LIMIT %lu\n",qcap);
- printf("FSCK REACH PASS\n");
- ok=1;
+ printf("FSCK DANGLING PACKED %lu\n",danglingpk);
+ if(qtail>=qcap || qhead<qtail) {
+  printf("FSCK REACH LIMIT %lu\n",reachable);
+ } else {
+  printf("FSCK REACH PASS\n");
+  ok=1;
+ }
 done:
  free(tab); free(queue); free(ix); free(pack);
  return ok?0:8;

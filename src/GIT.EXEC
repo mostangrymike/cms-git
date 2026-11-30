@@ -1457,11 +1457,14 @@ if command = 'FSCK' then do
    'ERASE' fsxfn 'LIST' objectfm
    fsreachok=0
    fsreachlim=0
+   fsdanglingpk=0
    do fsi=1 to fsrch.0
       if word(fsrch.fsi,1)='FSCK' & word(fsrch.fsi,2)='REACHABLE' then,
          fsreach=word(fsrch.fsi,3)
       if word(fsrch.fsi,1)='FSCK' & word(fsrch.fsi,2)='DANGLING' &,
          word(fsrch.fsi,3)='LOOSE' then fsdangling=word(fsrch.fsi,4)
+      if word(fsrch.fsi,1)='FSCK' & word(fsrch.fsi,2)='DANGLING' &,
+         word(fsrch.fsi,3)='PACKED' then fsdanglingpk=word(fsrch.fsi,4)
       if word(fsrch.fsi,1)='FSCK' & word(fsrch.fsi,2)='REACH' &,
          word(fsrch.fsi,3)='PASS' then fsreachok=1
       if word(fsrch.fsi,1)='FSCK' & word(fsrch.fsi,2)='REACH' &,
@@ -1478,11 +1481,17 @@ if command = 'FSCK' then do
    else fsreachpartial=0
    if fsreachpartial\='1' & datatype(fsreach,'W')\=1 then fsreachpartial=1
    if fsreachpartial\='1' & datatype(fsdangling,'W')\=1 then fsreachpartial=1
+   if fsreachpartial\='1' & datatype(fsdanglingpk,'W')\=1 then,
+      fsreachpartial=1
    say 'FSCK REACHABLE OBJECTS' fsreach
-   if fsreachpartial='1' then
+   if fsreachpartial='1' then do
       say 'FSCK DANGLING LOOSE SKIPPED'
-   else
+      say 'FSCK DANGLING PACKED SKIPPED'
+   end
+   else do
       say 'FSCK DANGLING LOOSE' fsdangling
+      say 'FSCK DANGLING PACKED' fsdanglingpk
+   end
    say 'FSCK LOOSE OBJECTS VERIFIED' fscount
    say 'FSCK PACKS VERIFIED' fspackcount
    say 'FSCK SHALLOW ROOTS' fsshallow

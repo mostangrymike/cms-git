@@ -9,10 +9,10 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 - Extend `GIT FSCK`: validate compact IDX record format/count/offsets; run
   native `GITFIN IDXCHECK` to PACK-READ-verify index entries when OIDX exists
   and time budget allows (CMS A: S4PACK 8/8 PASS). Add native `GITFIN REACH`
-  for loose+OIDX-backed packed reachability and dangling-loose reporting;
-  GIT.EXEC FSCK uses 50s/60s budgets (CMS G: RC 0, 116.3s, 384 reachable,
-  1241 dangling loose, 17 refs, 26 packs). Packed traversal without OIDX and
-  packed-object dangling classification remain.
+  for loose+OIDX-backed packed reachability, dangling-loose, and
+  dangling-packed reporting; GIT.EXEC FSCK uses 50s/60s budgets (CMS G: RC 0,
+  116.31s, 384 reachable, 1241 dangling loose, 7 dangling packed, 17 refs,
+  26 packs). Packed traversal without OIDX remains.
 - Fix packed-only ancestor reads for revision DIFF and BLAME: `readloose`
   parses the FULL flag as arg(2), `readrestoreblob` reads packed blobs through
   `readloose`, and VERIFY-OBJECT scans in `GITWT`/`GITVREF`/`GIT.EXEC` tolerate
