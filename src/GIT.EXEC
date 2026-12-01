@@ -1764,7 +1764,7 @@ if command='MERGE' then do
    'STATE PRECOMMT EXEC' objectfm
    hrc=rc
    if hrc=0 then do
-      address command 'EXEC PRECOMMT' objectfm
+      address command 'EXEC PRECOMMT' objectfm 'MERGE'
       hrc=rc
       if hrc\=0 then do
          say 'GIT: pre-commit hook failed RC' hrc
@@ -1824,7 +1824,7 @@ if command='MERGE' then do
    'STATE POSTCOMT EXEC' objectfm
    phrc=rc
    if phrc=0 then do
-      address command 'EXEC POSTCOMT' objectfm
+      address command 'EXEC POSTCOMT' objectfm 'MERGE' mrgcommit
       phrc=rc
       if phrc\=0 then say 'GIT: post-commit hook failed RC' phrc
    end
@@ -1925,7 +1925,7 @@ if command='CHERRY-PICK' | command='REVERT' then do
    'STATE PRECOMMT EXEC' objectfm
    hrc=rc
    if hrc=0 then do
-      address command 'EXEC PRECOMMT' objectfm
+      address command 'EXEC PRECOMMT' objectfm replayname
       hrc=rc
       if hrc\=0 then do
          say 'GIT: pre-commit hook failed RC' hrc
@@ -1997,7 +1997,7 @@ if command='CHERRY-PICK' | command='REVERT' then do
    'STATE POSTCOMT EXEC' objectfm
    phrc=rc
    if phrc=0 then do
-      address command 'EXEC POSTCOMT' objectfm
+      address command 'EXEC POSTCOMT' objectfm replayname cpcommit
       phrc=rc
       if phrc\=0 then say 'GIT: post-commit hook failed RC' phrc
    end
@@ -2596,7 +2596,7 @@ if command='PULL' then do
              'STATE PRECOMMT EXEC' objectfm
              hrc=rc
              if hrc=0 then do
-                address command 'EXEC PRECOMMT' objectfm
+                address command 'EXEC PRECOMMT' objectfm 'PULL-MERGE'
                 hrc=rc
                 if hrc\=0 then do
                    say 'GIT: pre-commit hook failed RC' hrc
@@ -2716,7 +2716,7 @@ if command='PULL' then do
          'STATE POSTCOMT EXEC' objectfm
          phrc=rc
          if phrc=0 then do
-            address command 'EXEC POSTCOMT' objectfm
+            address command 'EXEC POSTCOMT' objectfm 'PULL' pulltarget
             phrc=rc
             if phrc\=0 then say 'GIT: post-commit hook failed RC' phrc
          end
@@ -3397,7 +3397,7 @@ if command = 'COMMIT-STAGED' then do
    'STATE PRECOMMT EXEC' objectfm
    hrc=rc
    if hrc=0 then do
-      address command 'EXEC PRECOMMT' objectfm
+      address command 'EXEC PRECOMMT' objectfm 'COMMIT-STAGED'
       hrc=rc
       if hrc\=0 then do
          say 'GIT: pre-commit hook failed RC' hrc
@@ -3432,7 +3432,7 @@ if command = 'COMMIT-STAGED-REF' then do
    'STATE PRECOMMT EXEC' objectfm
    hrc=rc
    if hrc=0 then do
-      address command 'EXEC PRECOMMT' objectfm
+      address command 'EXEC PRECOMMT' objectfm 'COMMIT'
       hrc=rc
       if hrc\=0 then do
          say 'GIT: pre-commit hook failed RC' hrc
@@ -3518,7 +3518,7 @@ if command = 'COMMIT-STAGED-REF' then do
    'STATE POSTCOMT EXEC' objectfm
    phrc=rc
    if phrc=0 then do
-      address command 'EXEC POSTCOMT' objectfm
+      address command 'EXEC POSTCOMT' objectfm 'COMMIT' newcommit
       phrc=rc
       if phrc\=0 then say 'GIT: post-commit hook failed RC' phrc
    end
@@ -4860,7 +4860,7 @@ mergecontinue:
    'STATE PRECOMMT EXEC' objectfm
    hrc=rc
    if hrc=0 then do
-      address command 'EXEC PRECOMMT' objectfm
+      address command 'EXEC PRECOMMT' objectfm 'MERGE-CONTINUE'
       hrc=rc
       if hrc\=0 then do
          say 'GIT: pre-commit hook failed RC' hrc
@@ -4938,7 +4938,7 @@ mergecontinue:
    'STATE POSTCOMT EXEC' objectfm
    phrc=rc
    if phrc=0 then do
-      address command 'EXEC POSTCOMT' objectfm
+      address command 'EXEC POSTCOMT' objectfm 'MERGE-CONTINUE' mccommit
       phrc=rc
       if phrc\=0 then say 'GIT: post-commit hook failed RC' phrc
    end

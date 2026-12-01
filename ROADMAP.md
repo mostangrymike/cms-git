@@ -34,7 +34,7 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 | `blame` | Target-qualified | M319 emits OID provenance for ordinary text lines over a bounded first-parent history. On B, line provenance and a shallow boundary were produced. M329 fixes packed-full readloose arg parsing and packed blob/tree reads, so packed-only ancestors work for BLAME/DIFF. Binary/wide content, merge commits, and histories over 64 commits fail closed. |
 | `.gitignore` semantics | Narrow | GITIGNOR REPO on repo filemode supports comments, literal names, * ? globs, ! negation, and trailing `/` (CMS approx: `NAME/` => `NAME.*`) for untracked STATUS scan. No `.gitignore` file mapping or full Git path-segment semantics. |
 | Untracked files in default `status` | Narrow | Opt-in only (M298). |
-| Hooks | Narrow | CMS-native `PRECOMMT EXEC <fm>` (before commit, non-zero aborts) and `POSTCOMT EXEC <fm>` (after ref update/CAS PASS, failure reported) on `COMMIT-STAGED`, `COMMIT-STAGED-REF`, merge, merge --continue, cherry-pick, revert, and pull-merge/automerge paths. Rebase/stash-pop flow through cherry-pick; stash save flows through COMMIT-STAGED. Hook args/env and `.git/hooks` compatibility are not implemented. |
+| Hooks | Narrow | CMS-native `PRECOMMT EXEC <fm>` (before commit, non-zero aborts) and `POSTCOMT EXEC <fm>` (after ref update/CAS PASS, failure reported) on `COMMIT-STAGED`, `COMMIT-STAGED-REF`, merge, merge --continue, cherry-pick, revert, and pull-merge/automerge paths. Rebase/stash-pop flow through cherry-pick; stash save flows through COMMIT-STAGED. Hook args pass `objectfm event [oid]`; env and `.git/hooks` compatibility are not implemented. |
 
 ## 3. Content and trees
 
