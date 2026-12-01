@@ -4,9 +4,11 @@
 parse arg command rest
 command = translate(command)
 objectfm = 'G'
+fmexplicit = 0
 if command = '--FM' then do
    parse var rest objectfm command rest
    command = translate(command)
+   fmexplicit = 1
 end
 if verify(objectfm,'ABCDEFGHIJKLMNOPQRSTUVWXYZ') \= 0 | objectfm = 'D' |,
    objectfm = 'S' then do
@@ -2658,14 +2660,68 @@ if command='PUSH' then do
 end
 /* M274: clone a GitHub repository into an empty CMS file area. */
 if command='CLONE' then do
-   parse var rest cloneurl clonefm clonearg1 clonearg2 clonebranch cloneextra
-   if cloneurl='' | clonefm='' | cloneextra\='' then do
+   parse var rest cloneurl clonearg1 clonearg2 clonearg3 clonearg4 clonearg5
+   cloneurl=strip(cloneurl)
+   if cloneurl='' then do
       say 'Usage: GIT CLONE <https-url> <repository-filemode>',
           '[bridge] [port] [branch]'
-      say 'Repository filemode selects an existing empty R/W 4K minidisk.'
+      say 'Usage: GIT --FM <repository-filemode> CLONE <https-url>',
+          '[bridge] [port] [branch]'
       exit 4
    end
-   clonefm=translate(clonefm)
+   clonefm=''
+   clonebridgearg=''
+   cloneportarg=''
+   clonebranch=''
+   cloneextra=''
+   arg1=translate(strip(clonearg1))
+   arg1fm=0
+   if length(arg1)=1 & verify(arg1,'ABCDEFGHIJKLMNOPQRSTUVWXYZ')=0 &,
+      arg1\='D' & arg1\='S' then arg1fm=1
+   if fmexplicit=1 & arg1fm=1 & arg1\=objectfm then do
+      say 'GIT CLONE: use either --FM or repository-filemode argument'
+      exit 4
+   end
+   if fmexplicit=1 & arg1fm=0 then do
+      clonefm=objectfm
+      clonebridgearg=clonearg1
+      cloneportarg=clonearg2
+      clonebranch=clonearg3
+      cloneextra=clonearg4
+      if strip(clonearg5)\='' then cloneextra=clonearg5
+   end
+   else if fmexplicit=1 & arg1fm=1 & arg1=objectfm then do
+      clonefm=objectfm
+      clonebridgearg=clonearg2
+      cloneportarg=clonearg3
+      clonebranch=clonearg4
+      cloneextra=clonearg5
+   end
+   else if arg1fm=1 then do
+      clonefm=arg1
+      clonebridgearg=clonearg2
+      cloneportarg=clonearg3
+      clonebranch=clonearg4
+      cloneextra=clonearg5
+   end
+   else if fmexplicit=1 then do
+      clonefm=objectfm
+      clonebridgearg=clonearg1
+      cloneportarg=clonearg2
+      clonebranch=clonearg3
+      cloneextra=clonearg4
+      if strip(clonearg5)\='' then cloneextra=clonearg5
+   end
+   else do
+      clonefm=''
+   end
+   if clonefm='' | strip(cloneextra)\='' then do
+      say 'Usage: GIT CLONE <https-url> <repository-filemode>',
+          '[bridge] [port] [branch]'
+      say 'Usage: GIT --FM <repository-filemode> CLONE <https-url>',
+          '[bridge] [port] [branch]'
+      exit 4
+   end
    if verify(clonefm,'ABCDEFGHIJKLMNOPQRSTUVWXYZ')\=0 |,
       clonefm='D' | clonefm='S' then do
       say 'GIT CLONE: repository filemode must be one uppercase letter',
@@ -2682,8 +2738,8 @@ if command='CLONE' then do
    end
    clonebridge=bridgehost
    cloneport=bridgeport
-   if clonearg1\='' then clonebridge=clonearg1
-   if clonearg2\='' then cloneport=clonearg2
+   if strip(clonebridgearg)\='' then clonebridge=clonebridgearg
+   if strip(cloneportarg)\='' then cloneport=cloneportarg
    clonebridge=strip(clonebridge)
    cloneport=strip(cloneport)
    bridgechars='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'

@@ -8,6 +8,10 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 - `GIT INIT` honors top-level `--FM <filemode>` (`GIT --FM B INIT [branch]`)
   while preserving `GIT INIT <filemode> [branch]`; CMS G/B verified existing
   repos report already initialized through both forms.
+- `GIT CLONE` honors top-level `--FM <filemode>` (`GIT --FM B CLONE <url> ...`)
+  while preserving `GIT CLONE <url> <filemode> ...`; redundant same filemode is
+  accepted; conflicting filemode args are rejected. CMS verified argument
+  parsing routed both forms to the same target-disk validation path.
 - Fix packed-only worktree materialization after `GIT REPACK -d`: `GITWT`
   `readloose` now fills its chunk buffers from `PACK-READ` instead of leaving
   them empty, `writework` erases an existing workfile before `DISKW` so a
