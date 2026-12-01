@@ -89,6 +89,13 @@ disagrees with this page, this page wins. Last updated 2026-11-30.
   8 reachable objects with 3 loose packed into `PACK0002` while `PACK0001`
   remained; `-a LIMIT=1` enumerated all 8 and an empty incremental run
   reported no loose reachable objects.
+- Packed-only objects now survive ordinary writes. `GITWT readloose` builds
+  chunk buffers from `PACK-READ`, `writework` replaces the workfile before
+  `DISKW`, `IMPORT-OBJECT` reads a packed parent through `PACK-READ`, and
+  `GITUPD requirecommit` scans past CMS message lines. On 2026-12-01 CMS B
+  `GIT COMMIT` succeeded after `REPACK -d` removed the parent's loose copy,
+  and `RESET --hard` moved packed blobs in both directions with matching
+  `HASH-WORKFILE` OIDs, including a fixed-80 uploaded workfile.
 - M324 persists upload-pack `shallow` roots in `GITSHAL REPO` via `GITPOST`
   and `GIT SHALLOW-SET`; `GITVREF` reports the recorded root and fails closed
   for an unrecorded missing parent. CMS B verified boundary `BE43A71F...` and

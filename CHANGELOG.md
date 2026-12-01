@@ -5,6 +5,16 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Fix packed-only worktree materialization after `GIT REPACK -d`: `GITWT`
+  `readloose` now fills its chunk buffers from `PACK-READ` instead of leaving
+  them empty, `writework` erases an existing workfile before `DISKW` so a
+  fixed-length (FTP/XEDIT fixed-80) file cannot pad framed records with EBCDIC
+  blanks, `IMPORT-OBJECT` falls back to `PACK-READ` when the native store lacks
+  a packed object, and `GITUPD requirecommit` tolerates extra CMS message lines
+  before the `OID`/`TYPE` records. CMS B: after `REPACK -d`, `GIT COMMIT`
+  imported the packed parent (`IMPORTED COMMIT 210 ...`), and
+  `RESET --hard` reverted and re-applied packed blobs with matching workfile
+  OIDs, including a fixed-80 uploaded file.
 - Make `GIT REPACK` incremental by default: it packs only reachable objects
   that still have a loose copy into a new pack and leaves existing packs and
   their registry entries untouched. `-a` now packs the full reachable closure;

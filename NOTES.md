@@ -17598,3 +17598,39 @@ Host: `python3 tests/test-rebase.py` PASS (9). 80-col checks clean for
   that store a packed-only parent fails `GITIMP: verified native object read
   failed RC 8`. For scratch fixtures, build child commits with `GIT
   COMMIT-TREE -P <packed-parent>` and move the ref with `GIT UPDATE-REF`.
+
+## Packed-only writes (2026-12-01)
+
+`GIT REPACK -d` can leave every copy of an object inside a pack. Four paths
+assumed a loose `GITOBJ` and broke the next ordinary write:
+
+- `GITWT readloose` read `PACK-READ` output into `readhex` but never filled
+  `readchunk.*`, so `blobrecords` materialized an empty blob. It now appends
+  each `HEX` value to the 4096-hex chunk buffer and checks `readbytes` against
+  `SIZE` for every object type.
+- `GITWT writework` rewrote an existing workfile in place. When that file was
+  fixed-length (an FTP `FIXRECFM 80` upload or an XEDIT fixed file), CMS padded
+  the new framed records with EBCDIC blanks (`0x40`), so `HASH-WORKFILE`
+  included the padding. `writework` now `STATE`/`ERASE`s the old file before
+  `DISKW`, matching `rollbackrestore`.
+- `IMPORT-OBJECT` read only the native `GITFIX`/`GITREC` store. It now falls
+  back to `GIT PACK-READ` (hash-verified) when `GITREC CATHEX` fails, then
+  writes and re-verifies the loose object.
+- `GITUPD requirecommit` assumed `PACK-READ` began with `OID`/`TYPE`; a loose
+  miss prints `DMSSTT002E` first. It now scans for the matching `OID`, the
+  following `TYPE`, and `PACK-READ PASS`.
+
+CMS B disposable scratch (`ACCESS 0601 B`), 2026-12-01:
+
+- After `GIT REPACK -d` removed all loose copies, `GIT COMMIT` printed
+  `IMPORTED COMMIT 210 <parent>` and advanced `main`; `LOG -n 3` reported
+  `LOG NODES 3`.
+- `GIT RESET --hard HEAD~1` then `RESET --hard <new tip>` materialized packed
+  F1/F2 blobs in both directions; `HASH-WORKFILE ... 1` matched the stored
+  blob OIDs.
+- Re-uploading a workfile through FTP (`FIXRECFM 80`) and resetting again
+  matched the same OIDs, confirming the fixed-length replacement fix.
+
+`tests/check-canonical-source.sh M313` previously rejected any `PACK-READ` in
+`readloose`; it now requires the fallback to be gated on a missing loose
+object.

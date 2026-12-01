@@ -5334,8 +5334,10 @@ for token in ("'STATE' readfn 'GITOBJ' objectfm",
               "'EXECIO * DISKR' readfn 'GITOBJ' objectfm"):
     if token not in loose:
         raise SystemExit(f'M313 direct loose reader missing {token!r}')
-if 'PACK-READ' in loose:
-    raise SystemExit('M313 checkout still spawns PACK-READ per object')
+if "'PACK-READ' readid" not in loose:
+    raise SystemExit('M329 packed fallback missing from readloose')
+if loose.index('if rsrc=28 then do') > loose.index("'PACK-READ' readid"):
+    raise SystemExit('packed fallback must run only for a missing loose object')
 for token in ("framed=0", "first=x2c('00')", "flag=x2c('00')",
               "flag\\=x2c('01')", "hex=hex||c2x(substr(wline.i,2))"):
     if token not in git:

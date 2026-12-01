@@ -1644,9 +1644,13 @@ if command='CHECK-PULL' | command='APPLY-PULL' |,
   end
   call workoid mapfn.pi,mapft.pi,mapfm.pi,pullnewlf.pi,0
   if result\=updo.uk then do
+   say 'GITWT: pull hash failed for' mapfn.pi mapft.pi
+   say 'GITWT: expected' updo.uk
+   say 'GITWT: got' result
+   say 'GITWT: text flag' pullnewlf.pi
    call eraseadditions
    call rollbackrestore
-   say 'GITWT: pull hash failed; workfiles restored'
+   say 'GITWT: workfiles restored'
    exit 8
   end
   changedfiles=changedfiles+1
@@ -5472,6 +5476,21 @@ blobrecords:
 
 writework:
  parse arg wfn,wft,wfm
+ /* Replace, do not rewrite in place: an existing fixed-length workfile (an
+    FTP or XEDIT fixed-80 file) pads new framed records with blanks and
+    corrupts the Git blob hash. */
+ 'STATE' wfn wft wfm
+ if rc=0 then do
+  'ERASE' wfn wft wfm
+  if rc\=0 then do
+   say 'GITWT: cannot replace CMS workfile'
+   return 'ERROR'
+  end
+ end
+ else if rc\=28 then do
+  say 'GITWT: cannot inspect CMS workfile'
+  return 'ERROR'
+ end
  if rec.0=0 then,
   'EXECIO 0 DISKW' wfn wft wfm '1 F 80 (FINIS'
  else,
@@ -5574,7 +5593,17 @@ readloose:
    else if prseen=1 & prtag='TYPE' then readtype=prval
    else if prseen=1 & prtag='SIZE' then prsize=prval
    else if prseen=1 & prtag='HEX' then do
-    if prval\='EMPTY' then readhex=readhex||prval
+    if prval\='EMPTY' then do
+     readbytes=readbytes+length(prval)%2
+     readbuf=readbuf||prval
+     if length(readbuf)>=4096 then do
+      readchunks=readchunks+1
+      readchunk.readchunks=readbuf
+      readbuf=''
+     end
+     if readtype\='BLOB' | fullflag='FULL' then,
+      readhex=readhex||prval
+    end
    end
   end
   if prseen\=1 | prpass\=1 then return 'MISSING'
@@ -5583,11 +5612,10 @@ readloose:
   if datatype(prsize,'W')\=1 | prsize<0 | prsize>16777216 then,
      return 'ERROR'
   readsize=prsize+0
-  readbytes=length(readhex)%2
   if readbytes\=readsize then return 'ERROR'
-  if readhex\='' then do
-   readchunks=1
-   readchunk.1=readhex
+  if readbuf\='' | readchunks=0 then do
+   readchunks=readchunks+1
+   readchunk.readchunks=readbuf
   end
  end
  else do

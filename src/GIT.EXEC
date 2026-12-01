@@ -5462,16 +5462,21 @@ gi_out.0=0
 gi_cmd='GITREC CATHEX GITFIX M15NEW' gi_oid
 'PIPE CMS' gi_cmd '| STEM GI_OUT.'
 gi_grc=rc
-if gi_grc\=0 then do
- say 'GITIMP: verified native object read failed RC' gi_grc
- exit gi_grc
-end
 
 gi_meta=0
 gi_begins=0
 gi_ends=0
 gi_indata=0
 gi_body=''
+/* A packed-only object has no native store entry; read it from its pack. */
+if gi_grc\=0 then do
+ call gi_packread
+ if result\='OK' then do
+  say 'GITIMP: object not available loose or packed' gi_oid
+  exit 8
+ end
+end
+else do
 do gi_i=1 to gi_out.0
  gi_line=gi_out.gi_i
  if word(gi_line,1)='SEEK' & word(gi_line,2)='OBJECT' &,
@@ -5527,6 +5532,7 @@ do gi_i=1 to gi_out.0
   gi_body=gi_body||gi_h
  end
 end
+end
 if gi_meta\=1 | gi_begins\=1 | gi_ends\=1 | gi_indata then do
  say 'GITIMP: incomplete CATHEX framing'
  exit 8
@@ -5571,6 +5577,47 @@ if vrc\=0 then do
 end
 say 'IMPORTED' gi_type gi_size gi_oid
 exit 0
+
+gi_packread: procedure expose gi_oid gi_typ gi_body objectfm,
+ gi_meta gi_begins gi_ends gi_indata
+ gi_prcmd='EXEC GIT --FM' objectfm 'PACK-READ' gi_oid
+ drop gi_pr.
+ gi_pr.0=0
+ 'PIPE CMS' gi_prcmd '| STEM GI_PR.'
+ if rc\=0 then return 'ERROR'
+ pr_oid=''
+ pr_type=''
+ pr_size=''
+ pr_body=''
+ pr_pass=0
+ do pri=1 to gi_pr.0
+  pr_line=strip(gi_pr.pri)
+  if word(pr_line,1)='OID' & words(pr_line)=2 then,
+   pr_oid=translate(word(pr_line,2))
+  else if word(pr_line,1)='TYPE' & words(pr_line)=2 then,
+   pr_type=translate(word(pr_line,2))
+  else if word(pr_line,1)='SIZE' & words(pr_line)=2 then,
+   pr_size=word(pr_line,2)
+  else if word(pr_line,1)='HEX' & words(pr_line)=2 then do
+   pr_h=translate(word(pr_line,2))
+   if pr_h\='' & (length(pr_h)//2\=0 |,
+      verify(pr_h,'0123456789ABCDEF')\=0) then return 'ERROR'
+   pr_body=pr_body||pr_h
+  end
+  else if pr_line='PACK-READ PASS' then pr_pass=1
+ end
+ if pr_oid\=gi_oid | pr_pass\=1 then return 'ERROR'
+ if datatype(pr_size,'W')\=1 then return 'ERROR'
+ if pr_size\=length(pr_body)%2 then return 'ERROR'
+ if pr_size>65536 then return 'ERROR'
+ gi_typ=wordpos(pr_type,'COMMIT TREE BLOB TAG')
+ if gi_typ<1 then return 'ERROR'
+ gi_body=pr_body
+ gi_meta=1
+ gi_begins=1
+ gi_ends=1
+ gi_indata=0
+ return 'OK'
 
 gi_bindnative:
  'FILEDEF SEL0 DISK M15SL0 PTR G'
