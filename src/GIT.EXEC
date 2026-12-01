@@ -2167,9 +2167,14 @@ if command='FETCH' then do
    end
    fetchcount=0
    do fi=1 to fetchremotes.0
-      fname=strip(fetchremotes.fi)
+      fline=strip(fetchremotes.fi)
+      if fline='' then iterate
+      fname=word(fline,1)
       call validremotename fname
-      if result\='OK' then exit 8
+      if result\='OK' then do
+         say 'GIT FETCH: invalid remote name in configured list'
+         exit 8
+      end
       if fetchremote='' | translate(fname)=translate(fetchremote) then do
          fetchcount=fetchcount+1
          fetchname.fetchcount=fname

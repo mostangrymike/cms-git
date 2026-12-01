@@ -230,7 +230,10 @@ disagrees with this page, this page wins. Last updated 2026-12-01.
   hooks (`PRECOMMT`/`POSTCOMT` EXEC) verified on CMS B: pre-commit RC 12 aborted
   commit, HEAD unchanged; post-commit ran after CAS PASS. Coverage now includes
   COMMIT-STAGED, merge/merge --continue/cherry-pick/revert, pull-merge/automerge;
-  rebase/stash-pop covered via cherry-pick.
+  rebase/stash-pop covered via cherry-pick. M321 fetch: `FETCH`, `FETCH --prune`,
+  `FETCH --all` (single remote) RC 0 on CMS B via bridge (octocat/Hello-World
+  depth 1, 35-70s); fixed remote-list name parsing. Push force-with-lease/delete
+  and multi-remote mixed-success remain host-proven only.
 
 ## What is not proven
 

@@ -15,6 +15,11 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 - `GIT CLONE` prompts for repository filemode when invoked as COMMAND without
   an explicit filemode/`--FM` (host guard; interactive CMS prompt not smoke-
   tested).
+- Fix `GIT FETCH --all/--prune` remote-list parsing: parse remote name from
+  `GITREMOT` list output (name+URL line) instead of validating the whole line.
+  CMS B (2026-12-01, bridge, octocat/Hello-World depth 1, master): `FETCH`,
+  `FETCH --prune`, and `FETCH --all` (single remote) completed RC 0 in
+  35-70s. Multi-remote mixed-success and push M321 items still host-proven.
 - Add minimal CMS-native commit hooks on `COMMIT-STAGED-REF`: `PRECOMMT EXEC
   <fm>` runs before commit creation (non-zero aborts, RC propagated),
   `POSTCOMT EXEC <fm>` runs after CAS PASS (failure reported, commit kept).
