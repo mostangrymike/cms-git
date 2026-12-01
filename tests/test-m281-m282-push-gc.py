@@ -224,11 +224,17 @@ preflight_end = GC.index("'EXECIO' sn 'DISKW' stagefn 'STAGE'")
 assert GC.index("'PIPE CMS QUERY FILEDEF | STEM GCFDEF.'") < preflight_end
 assert GC.index("if gcfree<packneedblocks then do") < preflight_end
 assert "if opt='-D' then repack_delete=1" in GC
-assert "if opt='-A' then do" in GC
-assert "-a is not implemented" in GC
+assert "if opt='-A' then repack_all=1" in GC
 assert "if opt='--AGGRESSIVE' then do" in GC
 assert "--aggressive is not implemented" in GC
-assert "repack_all" not in GC
+# Incremental repack: default REPACK packs only loose reachable objects and
+# leaves existing packs intact; -a packs the full reachable closure.
+assert "repack_all=0" in GC
+assert "if cmd='REPACK' & repack_all=0 then do" in GC
+assert "GIT REPACK: incremental;" in GC
+assert "no loose reachable objects; nothing to pack" in GC
+assert "if (cmd='GC' & prune=1) |" in GC
+assert "cmd='REPACK' & repack_delete=1 & repack_all=1" in GC
 
 # M299: every pack is verified and left readable before anything is deleted.
 # GITPCHK re-hashes the pack, GITPIMP reimports it into a retained stage,
@@ -282,8 +288,7 @@ first_repo_read = GC.index("'STATE GITMETA REPO' objectfm")
 for guard in (
     "LIMIT cannot be combined with --prune=now",
     "LIMIT cannot be combined with -d",
-    "Usage: GIT REPACK [-d] [LIMIT=n]",
-    "-a is not implemented",
+    "Usage: GIT REPACK [-a] [-d] [LIMIT=n]",
     "--aggressive is not implemented",
 ):
     assert GC.index(guard) < first_repo_read, guard

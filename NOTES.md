@@ -17568,3 +17568,33 @@ Host: `python3 tests/test-rebase.py` PASS (9). 80-col checks clean for
   `GITFIN INDEX ... | LOCATE /IDX/ | DISK fn OIDX fm`, then validate/IDXCHECK.
 - CMS G: erased S4PACK OIDX, FSCK RC 0 115.34s reported
   `FSCK INDEX GENERATED S4PACK`, `FSCK INDEX S4PACK 8`, PASS.
+
+## Incremental REPACK (2026-12-01)
+
+- `GIT REPACK` default is now incremental: after enumerating the reachable
+  closure it keeps only objects that still have a loose `GITOBJ`, packs those
+  into a new `PACKnnnn`, and leaves existing packs plus their `GITPACKS`
+  registry entries untouched. `-a` packs the full reachable closure. `-d`
+  removes redundant loose copies of the objects packed in that run; with `-a`
+  it also removes superseded packs. LIMIT still cannot combine with `-d`.
+- CMS B disposable scratch repo (`ACCESS 0601 B`) evidence:
+  - Root commit built with `GIT WRITE-TREE`, `GIT COMMIT-TREE` (zero parents),
+    `GIT UPDATE-REF SET-REF main <oid> FORCE`, then `EXEC GITWT --FM B ACCEPT`.
+  - `GIT --FM B REPACK -d`: `enumerated 5`, `incremental; 5 loose reachable`,
+    `PACK0001 created with 5`, removed 5 loose copies.
+  - Added F4 via `GIT WRITE-OBJECT` + `GIT WRITE-TREE` and a child commit via
+    `GIT COMMIT-TREE -P <root>`; `SET-REF` advanced `main`.
+  - `GIT --FM B REPACK`: `enumerated 8 reachable`, `incremental; 3 loose
+    reachable`, `PACK0002 created with 3`, `PACK0001` retained and both packs
+    registered; loose copies were not removed.
+  - `GIT --FM B REPACK -a LIMIT=1`: `enumerated 8 reachable`,
+    `LIMIT active; packing 1 of 8`.
+  - `GIT --FM B REPACK -d`: `incremental; 3 loose`, `PACK0004 created with 3`,
+    removed 3 loose copies, older packs retained.
+  - `GIT --FM B REPACK`: `incremental; 0 loose reachable`,
+    `no loose reachable objects; nothing to pack`.
+- Gotcha: `GITWT COMMIT` imports its parent through `GIT IMPORT-OBJECT`, which
+  reads the native `GITFIX`/`GITREC` canonical store; on a scratch disk without
+  that store a packed-only parent fails `GITIMP: verified native object read
+  failed RC 8`. For scratch fixtures, build child commits with `GIT
+  COMMIT-TREE -P <packed-parent>` and move the ref with `GIT UPDATE-REF`.

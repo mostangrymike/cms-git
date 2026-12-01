@@ -84,6 +84,11 @@ disagrees with this page, this page wins. Last updated 2026-11-30.
   `FSCK SHALLOW ROOTS 1` and `FSCK INDEX PULLNX01 224`. A 2026-11-30 packed-only
   B scratch verified revision DIFF and BLAME over objects with no loose GITOBJ
   copies; see NOTES M329.
+- `GIT REPACK` is incremental by default: it packs only reachable loose
+  objects and leaves existing packs registered. On 2026-12-01 CMS B verified
+  8 reachable objects with 3 loose packed into `PACK0002` while `PACK0001`
+  remained; `-a LIMIT=1` enumerated all 8 and an empty incremental run
+  reported no loose reachable objects.
 - M324 persists upload-pack `shallow` roots in `GITSHAL REPO` via `GITPOST`
   and `GIT SHALLOW-SET`; `GITVREF` reports the recorded root and fails closed
   for an unrecorded missing parent. CMS B verified boundary `BE43A71F...` and

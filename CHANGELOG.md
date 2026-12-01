@@ -5,6 +5,14 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Make `GIT REPACK` incremental by default: it packs only reachable objects
+  that still have a loose copy into a new pack and leaves existing packs and
+  their registry entries untouched. `-a` now packs the full reachable closure;
+  `-d` removes redundant loose copies of newly packed objects, and with `-a`
+  also removes superseded packs. CMS B verified 8 reachable objects with 3
+  loose packed into `PACK0002` while `PACK0001` remained, `-a LIMIT=1`
+  enumerated all 8, and an empty incremental run reported no loose reachable
+  objects.
 - Add narrow `GITIGNOR REPO` support for untracked STATUS scan: comments, literal names, `*`/`?` globs, and `!` negation. CMS B verified ignored `B.TXT` suppressed in `STATUS --SHORT --untracked-files=B`.
 - Extend `GIT FSCK`: validate compact IDX record format/count/offsets; run
   native `GITFIN IDXCHECK` to PACK-READ-verify index entries when OIDX exists
