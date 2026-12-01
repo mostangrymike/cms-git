@@ -90,7 +90,7 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 | Item | Status | Notes |
 |---|---|---|
 | Revision-to-revision DIFF | Target-qualified | M318 compares authenticated loose trees without reading the worktree, including `HEAD~1`, name-only, content, and mode-only changes. CMS G runs: 6.27–6.64s. |
-| `DIFF --stat` | Target-qualified | M318 reports bounded LCS insertions/deletions, binary/oversize markers, and a summary. CMS G run: 6.64s. No Git bar graph. |
+| `DIFF --stat` | Target-qualified | M318 reports bounded LCS insertions/deletions, binary/oversize markers, a `+/-` bar, and a summary. CMS G run: 6.64s. |
 
 ## Suggested order
 

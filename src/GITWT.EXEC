@@ -1452,7 +1452,27 @@ if command='DIFF-REV' then do
          dr_del=mb.0-dr_matches
          dr_insertions=dr_insertions+dr_add
          dr_deletions=dr_deletions+dr_del
-         say 'DIFF STAT' dr_path dr_add dr_del
+         dr_bar=''
+         dr_btotal=dr_add+dr_del
+         if dr_btotal>0 then do
+            dr_bmax=20
+            if dr_btotal<=dr_bmax then do
+               dr_bp=dr_add; dr_bm=dr_del
+            end
+            else do
+               dr_bp=(dr_add*dr_bmax+dr_btotal-1)%dr_btotal
+               dr_bm=dr_bmax-dr_bp
+               if dr_add>0 & dr_bp=0 then dr_bp=1
+               if dr_del>0 & dr_bm=0 then dr_bm=1
+               if dr_bp+dr_bm>dr_bmax then do
+                  if dr_bp>=dr_bm then dr_bp=dr_bp-1
+                  else dr_bm=dr_bm-1
+               end
+            end
+            dr_bar=copies('+',dr_bp)||copies('-',dr_bm)
+         end
+         if dr_bar='' then say 'DIFF STAT' dr_path dr_add dr_del
+         else say 'DIFF STAT' dr_path dr_add dr_del dr_bar
          iterate
       end
       say 'DIFF CONTENT' dr_path dr_oldoid dr_newoid

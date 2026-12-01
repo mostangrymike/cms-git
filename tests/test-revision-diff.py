@@ -163,10 +163,10 @@ assert output == [
 rc, output = backend(old, new, blobs, "STAT")
 assert rc == 0, output
 assert output == [
-    "DIFF STAT a.txt 1 1",
+    "DIFF STAT a.txt 1 1 +-",
     "DIFF STAT dir/b.txt 0 0 MODE 100755 100644",
-    "DIFF STAT gone.txt 0 1",
-    "DIFF STAT new.txt 1 0",
+    "DIFF STAT gone.txt 0 1 -",
+    "DIFF STAT new.txt 1 0 +",
     "DIFF SUMMARY 4 2 2",
 ], output
 

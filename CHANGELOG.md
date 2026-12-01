@@ -15,6 +15,7 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 - `GIT CLONE` prompts for repository filemode when invoked as COMMAND without
   an explicit filemode/`--FM` (host guard; interactive CMS prompt not smoke-
   tested).
+- Add `+/-` bar graph to `GIT DIFF --stat` (DIFF-REV).
 - Fix `GIT FETCH --all/--prune` remote-list parsing: parse remote name from
   `GITREMOT` list output (name+URL line) instead of validating the whole line.
   CMS B (2026-12-01, bridge, octocat/Hello-World depth 1, master): `FETCH`,
