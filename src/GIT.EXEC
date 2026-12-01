@@ -2740,6 +2740,14 @@ if command='CLONE' then do
           '[bridge] [port] [branch]'
       exit 4
    end
+   if fmexplicit=0 & strip(clonearg1)='' then do
+      parse source . . . . . . . srcenv .
+      if translate(srcenv)='COMMAND' then do
+         call charout ,'Repository filemode: '
+         parse external clonearg1
+         clonearg1=translate(strip(clonearg1))
+      end
+   end
    clonefm=''
    clonebridgearg=''
    cloneportarg=''

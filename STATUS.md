@@ -292,8 +292,9 @@ disagrees with this page, this page wins. Last updated 2026-12-01.
 
 - Live network `GIT PULL` and `GIT CLONE` pass through the workstation TLS
   bridge on `0601 B`. Native guest TLS remains unsupported. The client still
-  requires an explicit repository filemode; an interactive clone prompt is not
-  implemented. The final clean one-shot clone completed in 45.83s with 224
+  requires an explicit repository filemode in non-COMMAND/batch contexts; when
+  invoked as COMMAND without a filemode, CLONE prompts on terminal. The final
+  clean one-shot clone completed in 45.83s with 224
   objects and 209 files.
 - M304 GitHub Actions run `45922512194` passed, including the Linux-only
   `MAP`/`CONFIG`/`BACKUP` checks that cannot run on this Mac.

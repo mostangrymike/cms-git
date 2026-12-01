@@ -28,10 +28,13 @@ for token in (
     "GIT CLONE: use either --FM or repository-filemode argument",
     "clonefm=objectfm",
     "clonebridgearg=clonearg1",
+    "parse source . . . . . . . srcenv .",
+    "Repository filemode:",
+    "parse external clonearg1",
 ):
     assert token in CLONE, token
 
 for number, line in enumerate(GIT.splitlines(), 1):
     assert len(line) <= 80, (number, line)
 
-print("INIT/CLONE --FM HOST GUARDS PASS 16")
+print("INIT/CLONE --FM HOST GUARDS PASS 19")

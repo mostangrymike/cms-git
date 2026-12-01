@@ -12,6 +12,9 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
   while preserving `GIT CLONE <url> <filemode> ...`; redundant same filemode is
   accepted; conflicting filemode args are rejected. CMS verified argument
   parsing routed both forms to the same target-disk validation path.
+- `GIT CLONE` prompts for repository filemode when invoked as COMMAND without
+  an explicit filemode/`--FM` (host guard; interactive CMS prompt not smoke-
+  tested).
 - Add minimal CMS-native commit hooks on `COMMIT-STAGED-REF`: `PRECOMMT EXEC
   <fm>` runs before commit creation (non-zero aborts, RC propagated),
   `POSTCOMT EXEC <fm>` runs after CAS PASS (failure reported, commit kept).
