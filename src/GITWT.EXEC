@@ -3686,9 +3686,10 @@ scanuntracked: procedure expose mapcount mapfn. mapft. mapfm.,
  scanmode=translate(scanmode)
  untrackedcount=0
  drop untrackedfn. untrackedft. untrackedfm. untrackedpathhex.
- drop ign. ignneg.
+ drop ign. ignneg. ignisdir.
  ign.0=0
  ignneg.0=0
+ ignisdir.0=0
  'STATE GITIGNOR REPO' objectfm
  if rc=0 then do
   drop igf.
@@ -3702,11 +3703,17 @@ scanuntracked: procedure expose mapcount mapfn. mapft. mapfm.,
      ignnegate=1
      igl=strip(substr(igl,2))
     end
+    igdir=0
+    if right(igl,1)='/' then do
+     igl=strip(igl,'T','/')
+     igdir=1
+    end
     igl=translate(igl)
     if igl='' then iterate
     ignn=ign.0+1
     ign.ignn=igl
     ignneg.ignn=ignnegate
+    ignisdir.ignn=igdir
     ign.0=ignn
    end
   end
@@ -3772,10 +3779,15 @@ scanuntracked: procedure expose mapcount mapfn. mapft. mapfm.,
   do igni=1 to ign.0
    ignpat=ign.igni
    ignmatch=0
-   if pos('*',ignpat)>0 | pos('?',ignpat)>0 then do
-    if fnmatch(ignpat,ignname) then ignmatch=1
+   igncmp=ignpat
+   if ignisdir.igni=1 then do
+    if pos('.',igncmp)=0 then igncmp=igncmp||'.*'
+    else igncmp=igncmp||'*'
    end
-   else if ignpat=ignname then ignmatch=1
+   if pos('*',igncmp)>0 | pos('?',igncmp)>0 then do
+    if fnmatch(igncmp,ignname) then ignmatch=1
+   end
+   else if igncmp=ignname then ignmatch=1
    if ignmatch=1 then do
     if ignneg.igni=1 then ignskip=0
     else ignskip=1

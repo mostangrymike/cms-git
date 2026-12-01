@@ -16,6 +16,9 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
   an explicit filemode/`--FM` (host guard; interactive CMS prompt not smoke-
   tested).
 - Add `+/-` bar graph to `GIT DIFF --stat` (DIFF-REV).
+- `GITIGNOR REPO` supports trailing `/` directory approximation (`NAME/` =>
+  `NAME.*` for CMS flat files). CMS B: `FOO/` hid `FOO TXT B` from
+  `STATUS --SHORT --untracked-files=B`.
 - Fix `GIT FETCH --all/--prune` remote-list parsing: parse remote name from
   `GITREMOT` list output (name+URL line) instead of validating the whole line.
   CMS B (2026-12-01, bridge, octocat/Hello-World depth 1, master): `FETCH`,
