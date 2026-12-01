@@ -16,8 +16,8 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
   <fm>` runs before commit creation (non-zero aborts, RC propagated),
   `POSTCOMT EXEC <fm>` runs after CAS PASS (failure reported, commit kept).
   CMS B verified pre-commit block (RC 12, HEAD unchanged) and post-commit run.
-  Hooks also wired to merge, merge --continue, cherry-pick, and revert; pull-
-  merge has pre-commit only.
+  Hooks also wired to merge, merge --continue, cherry-pick, revert, and pull-
+  merge/automerge paths.
 - Fix packed-only worktree materialization after `GIT REPACK -d`: `GITWT`
   `readloose` now fills its chunk buffers from `PACK-READ` instead of leaving
   them empty, `writework` erases an existing workfile before `DISKW` so a

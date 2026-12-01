@@ -33,11 +33,16 @@ for token in (
 ):
     assert token in MERGE, token
 
+PULL = GIT[GIT.index("if pullupdated=0 then do"):GIT.index(
+    "say 'PULL COMPLETE' pullremote branchfromremote")]
 for token in ("'STATE PRECOMMT EXEC' objectfm",
               "MERGE-COMMIT-STACK"):
     assert token in GIT, token
+for token in ("'STATE POSTCOMT EXEC' objectfm",
+              "pulltarget\\=pullold"):
+    assert token in PULL, token
 
 for number, line in enumerate(GIT.splitlines(), 1):
     assert len(line) <= 80, (number, line)
 
-print("COMMIT HOOKS HOST GUARDS PASS 20")
+print("COMMIT HOOKS HOST GUARDS PASS 22")

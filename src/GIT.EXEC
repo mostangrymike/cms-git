@@ -2707,6 +2707,17 @@ if command='PULL' then do
          say 'GIT PULL: branch unchanged; tracking ref records fetched tip'
          exit rc
       end
+      if pulltarget\=pullold then do
+         'STATE POSTCOMT EXEC' objectfm
+         phrc=rc
+         if phrc=0 then do
+            address command 'EXEC POSTCOMT' objectfm
+            phrc=rc
+            if phrc\=0 then say 'GIT: post-commit hook failed RC' phrc
+         end
+         else if phrc\=28 then,
+            say 'GIT: cannot inspect post-commit hook RC' phrc
+      end
    end
    say 'PULL COMPLETE' pullremote branchfromremote pullold pulltarget
     if pulltarget\=pullnew then say 'PULL REMOTE TIP' pullnew
