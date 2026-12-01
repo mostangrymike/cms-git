@@ -30,7 +30,7 @@ for token in (
 for token in (
     "'STATE PRECOMMT EXEC' objectfm",
     "GIT: pre-commit hook failed RC",
-    "EXEC GITWT --FM' objectfm 'COMMIT' rest",
+    "EXEC GITWT --FM' objectfm 'COMMIT' nvopts",
 ):
     assert token in CSTAGED, token
 

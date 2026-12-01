@@ -16,7 +16,7 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
   an explicit filemode/`--FM` (host guard; interactive CMS prompt not smoke-
   tested).
 - Add `+/-` bar graph to `GIT DIFF --stat` (DIFF-REV).
-- Commit hooks receive args: `PRECOMMT <fm> <event>`, `POSTCOMT <fm> <event> [oid]`.
+- Commit hooks receive args: `PRECOMMT <fm> <event>`, `POSTCOMT <fm> <event> [oid]`; `--no-verify` skips commit hooks.
 - `GITIGNOR REPO` supports trailing `/` directory approximation (`NAME/` =>
   `NAME.*` for CMS flat files). CMS B: `FOO/` hid `FOO TXT B` from
   `STATUS --SHORT --untracked-files=B`.

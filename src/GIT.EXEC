@@ -3394,21 +3394,35 @@ if command = 'ADD' then do
    exit rc
 end
 if command = 'COMMIT-STAGED' then do
-   'STATE PRECOMMT EXEC' objectfm
-   hrc=rc
-   if hrc=0 then do
-      address command 'EXEC PRECOMMT' objectfm 'COMMIT-STAGED'
+   nvopts=strip(rest)
+   noverify=0
+   if wordpos('--NO-VERIFY',translate(nvopts))>0 then noverify=1
+   if noverify=1 then do
+      cleannv=''
+      do ciw=1 to words(nvopts)
+         cw=word(nvopts,ciw)
+         if translate(cw)='--NO-VERIFY' then iterate
+         cleannv=cleannv cw
+      end
+      nvopts=strip(cleannv)
+   end
+   if noverify=0 then do
+      'STATE PRECOMMT EXEC' objectfm
       hrc=rc
-      if hrc\=0 then do
-         say 'GIT: pre-commit hook failed RC' hrc
-         exit hrc
+      if hrc=0 then do
+         address command 'EXEC PRECOMMT' objectfm 'COMMIT-STAGED'
+         hrc=rc
+         if hrc\=0 then do
+            say 'GIT: pre-commit hook failed RC' hrc
+            exit hrc
+         end
+      end
+      else if hrc\=28 then do
+         say 'GIT: cannot inspect pre-commit hook RC' hrc
+         exit 8
       end
    end
-   else if hrc\=28 then do
-      say 'GIT: cannot inspect pre-commit hook RC' hrc
-      exit 8
-   end
-   'EXEC GITWT --FM' objectfm 'COMMIT' rest
+   'EXEC GITWT --FM' objectfm 'COMMIT' nvopts
    exit rc
 end
 if command = 'COMMIT' then do
@@ -3429,19 +3443,32 @@ if command = 'COMMIT-STAGED-REF' then do
       say 'GIT: invalid expected old object-id' expected
       exit 4
    end
-   'STATE PRECOMMT EXEC' objectfm
-   hrc=rc
-   if hrc=0 then do
-      address command 'EXEC PRECOMMT' objectfm 'COMMIT'
-      hrc=rc
-      if hrc\=0 then do
-         say 'GIT: pre-commit hook failed RC' hrc
-         exit hrc
+   noverify=0
+   if wordpos('--NO-VERIFY',translate(copts))>0 then noverify=1
+   if noverify=1 then do
+      cleancopts=''
+      do ciw=1 to words(copts)
+         cw=word(copts,ciw)
+         if translate(cw)='--NO-VERIFY' then iterate
+         cleancopts=cleancopts cw
       end
+      copts=strip(cleancopts)
    end
-   else if hrc\=28 then do
-      say 'GIT: cannot inspect pre-commit hook RC' hrc
-      exit 8
+   if noverify=0 then do
+      'STATE PRECOMMT EXEC' objectfm
+      hrc=rc
+      if hrc=0 then do
+         address command 'EXEC PRECOMMT' objectfm 'COMMIT'
+         hrc=rc
+         if hrc\=0 then do
+            say 'GIT: pre-commit hook failed RC' hrc
+            exit hrc
+         end
+      end
+      else if hrc\=28 then do
+         say 'GIT: cannot inspect pre-commit hook RC' hrc
+         exit 8
+      end
    end
    drop cr.
    cr.0=0
@@ -3515,15 +3542,17 @@ if command = 'COMMIT-STAGED-REF' then do
    say 'COMMIT-STAGED-REF OLD' expected
    say 'COMMIT-STAGED-REF NEW' newcommit
    say 'COMMIT-STAGED-REF CAS PASS'
-   'STATE POSTCOMT EXEC' objectfm
-   phrc=rc
-   if phrc=0 then do
-      address command 'EXEC POSTCOMT' objectfm 'COMMIT' newcommit
+   if noverify=0 then do
+      'STATE POSTCOMT EXEC' objectfm
       phrc=rc
-      if phrc\=0 then say 'GIT: post-commit hook failed RC' phrc
+      if phrc=0 then do
+         address command 'EXEC POSTCOMT' objectfm 'COMMIT' newcommit
+         phrc=rc
+         if phrc\=0 then say 'GIT: post-commit hook failed RC' phrc
+      end
+      else if phrc\=28 then,
+         say 'GIT: cannot inspect post-commit hook RC' phrc
    end
-   else if phrc\=28 then,
-      say 'GIT: cannot inspect post-commit hook RC' phrc
    exit 0
 end
 if command = 'COMMIT-CURRENT' then do
