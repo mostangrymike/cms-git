@@ -113,15 +113,35 @@ if command = 'LEVEL' then do
    exit 0
 end
 if command = 'INIT' then do
-   parse var rest objectfm initbranch extra
-   objectfm=translate(objectfm)
-   if extra \= '' | (objectfm \= '' &,
-      verify(objectfm,'ABCDEFGHIJKLMNOPQRSTUVWXYZ') \= 0 |,
-       objectfm = 'D' | objectfm = 'S') then do
+   topfm=objectfm
+   parse var rest initarg1 initarg2 initextra
+   initarg1=translate(strip(initarg1))
+   initarg2=strip(initarg2)
+   initextra=strip(initextra)
+   if initextra \= '' then do
       say 'Usage: GIT INIT [repository-filemode [branch]]'
+      say 'Usage: GIT --FM <repository-filemode> INIT [branch]'
       exit 4
    end
-   if objectfm = '' then objectfm = 'G'
+   if initarg1 = '' then do
+      objectfm=topfm
+      initbranch='main'
+   end
+   else if length(initarg1)=1 &,
+           verify(initarg1,'ABCDEFGHIJKLMNOPQRSTUVWXYZ')=0 &,
+           initarg1\='D' & initarg1\='S' then do
+      objectfm=initarg1
+      initbranch=initarg2
+   end
+   else do
+      objectfm=topfm
+      initbranch=initarg1
+      if initarg2\='' then do
+         say 'Usage: GIT INIT [repository-filemode [branch]]'
+         say 'Usage: GIT --FM <repository-filemode> INIT [branch]'
+         exit 4
+      end
+   end
    if initbranch='' then initbranch='main'
    call validbranch initbranch
    if result\='OK' then do

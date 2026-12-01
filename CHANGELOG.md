@@ -5,6 +5,9 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- `GIT INIT` honors top-level `--FM <filemode>` (`GIT --FM B INIT [branch]`)
+  while preserving `GIT INIT <filemode> [branch]`; CMS G/B verified existing
+  repos report already initialized through both forms.
 - Fix packed-only worktree materialization after `GIT REPACK -d`: `GITWT`
   `readloose` now fills its chunk buffers from `PACK-READ` instead of leaving
   them empty, `writework` erases an existing workfile before `DISKW` so a
