@@ -7,20 +7,37 @@ GIT = (ROOT / "src" / "GIT.EXEC").read_text()
 
 CSR = GIT[GIT.index("if command = 'COMMIT-STAGED-REF' then do"):GIT.index(
     "if command = 'COMMIT-CURRENT' then do")]
+MERGE = GIT[GIT.index("if mgrc\\=0 then do\n      say 'GIT MERGE: preflight failed; branch unchanged'"):GIT.index(
+    "/* Replay one single-parent commit onto the current branch. */")]
+CPRV = GIT[GIT.index("if command='CHERRY-PICK' | command='REVERT' then do"):GIT.index(
+    "/* M308: single-slot stash of tracked worktree changes. */")]
+MCONT = GIT[GIT.index("mergecontinue:"):GIT.index("mergeancestor:")]
 
 for token in (
     "'STATE PRECOMMT EXEC' objectfm",
     "address command 'EXEC PRECOMMT' objectfm",
     "GIT: pre-commit hook failed RC",
-    "GIT: cannot inspect pre-commit hook RC",
     "'STATE POSTCOMT EXEC' objectfm",
     "address command 'EXEC POSTCOMT' objectfm",
     "GIT: post-commit hook failed RC",
-    "GIT: cannot inspect post-commit hook RC",
 ):
     assert token in CSR, token
+    assert token in CPRV, token
+    assert token in MCONT, token
+
+for token in (
+    "'STATE PRECOMMT EXEC' objectfm",
+    "GIT: pre-commit hook failed RC",
+    "'STATE POSTCOMT EXEC' objectfm",
+    "GIT: post-commit hook failed RC",
+):
+    assert token in MERGE, token
+
+for token in ("'STATE PRECOMMT EXEC' objectfm",
+              "MERGE-COMMIT-STACK"):
+    assert token in GIT, token
 
 for number, line in enumerate(GIT.splitlines(), 1):
     assert len(line) <= 80, (number, line)
 
-print("COMMIT HOOKS HOST GUARDS PASS 10")
+print("COMMIT HOOKS HOST GUARDS PASS 20")

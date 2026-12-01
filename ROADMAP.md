@@ -34,7 +34,7 @@ documented restrictions), **Hygiene** (docs/repo cleanup).
 | `blame` | Target-qualified | M319 emits OID provenance for ordinary text lines over a bounded first-parent history. On B, line provenance and a shallow boundary were produced. M329 fixes packed-full readloose arg parsing and packed blob/tree reads, so packed-only ancestors work for BLAME/DIFF. Binary/wide content, merge commits, and histories over 64 commits fail closed. |
 | `.gitignore` semantics | Narrow | GITIGNOR REPO on repo filemode supports comments, literal names, * ? globs, and ! negation for untracked STATUS scan. No directory semantics or .gitignore file mapping. |
 | Untracked files in default `status` | Narrow | Opt-in only (M298). |
-| Hooks | Narrow | CMS-native `PRECOMMT EXEC <fm>` (before commit, non-zero aborts) and `POSTCOMT EXEC <fm>` (after CAS PASS, failure reported) on the `COMMIT-STAGED-REF` path. Merge/cherry-pick/revert commit paths, hook args/env, and `.git/hooks` compatibility are not implemented. |
+| Hooks | Narrow | CMS-native `PRECOMMT EXEC <fm>` (before commit, non-zero aborts) and `POSTCOMT EXEC <fm>` (after CAS PASS, failure reported) on `COMMIT-STAGED-REF`, merge, merge --continue, cherry-pick, and revert. Pull-merge has pre-commit only (post-commit not yet wired after pull ref update). Hook args/env and `.git/hooks` compatibility are not implemented. |
 
 ## 3. Content and trees
 

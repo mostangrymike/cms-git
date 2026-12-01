@@ -9,7 +9,7 @@ disagrees with this page, this page wins. Last updated 2026-12-01.
 |---|---|
 | Branch | `main` |
 | Latest milestone | **M329** — packed-only ancestor reads for DIFF/BLAME |
-| Latest commit | `418463c Honor --FM for GIT CLONE` |
+| Latest commit | `169758d Add minimal PRECOMMT/POSTCOMT commit hooks` |
 | Build | GITFIN MODULE rebuilt on CMS (A/G) with IDXCHECK+REACH; GITWCHK unchanged; GITWT/GITVREF/GITUPD/GIT EXEC runtime updated on G |
 | Host CI | Actions pass through `46485172812` (d7ee70c); later commits pending verification |
 | CMS target | LOG/DIFF/FSCK/BLAME/RESET--hard/REVERT/REBASE qualified on G or B per NOTES; M329 packed-only BLAME+revision DIFF verified on CMS B scratch; 2026-12-01 packed-only commit/reset after REPACK -d verified on CMS B; hooks/--FM INIT/CLONE smoke-verified on CMS; M321 transport target-proof pending |
@@ -227,8 +227,9 @@ disagrees with this page, this page wins. Last updated 2026-12-01.
   PACK-READ fallback, requirecommit line scan). CMS B: commit/reset --hard over
   packed blobs succeeded with matching HASH-WORKFILE OIDs, including fixed-80
   upload. `GIT INIT/CLONE --FM` forms smoke-verified on CMS. Minimal commit
-  hooks (`PRECOMMT`/`POSTCOMT` EXEC on `COMMIT-STAGED-REF`) verified on CMS B:
-  pre-commit RC 12 aborted commit, HEAD unchanged; post-commit ran after CAS PASS.
+  hooks (`PRECOMMT`/`POSTCOMT` EXEC) verified on CMS B: pre-commit RC 12 aborted
+  commit, HEAD unchanged; post-commit ran after CAS PASS. Coverage now includes
+  merge/merge --continue/cherry-pick/revert; pull-merge pre-commit only.
 
 ## What is not proven
 

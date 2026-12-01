@@ -1761,6 +1761,20 @@ if command='MERGE' then do
       say 'GIT MERGE: preflight failed; branch unchanged'
       exit 8
    end
+   'STATE PRECOMMT EXEC' objectfm
+   hrc=rc
+   if hrc=0 then do
+      address command 'EXEC PRECOMMT' objectfm
+      hrc=rc
+      if hrc\=0 then do
+         say 'GIT: pre-commit hook failed RC' hrc
+         exit hrc
+      end
+   end
+   else if hrc\=28 then do
+      say 'GIT: cannot inspect pre-commit hook RC' hrc
+      exit 8
+   end
    drop mgcout.
    mgcout.0=0
    mrgmsg='Merge_branch_'||mrgarg
@@ -1807,6 +1821,15 @@ if command='MERGE' then do
       exit rc
    end
    say 'MERGE COMPLETE' mrgarg mrgold mrgcommit mrgbase
+   'STATE POSTCOMT EXEC' objectfm
+   phrc=rc
+   if phrc=0 then do
+      address command 'EXEC POSTCOMT' objectfm
+      phrc=rc
+      if phrc\=0 then say 'GIT: post-commit hook failed RC' phrc
+   end
+   else if phrc\=28 then,
+      say 'GIT: cannot inspect post-commit hook RC' phrc
    exit 0
 end
 /* Replay one single-parent commit onto the current branch. */
@@ -1899,6 +1922,20 @@ if command='CHERRY-PICK' | command='REVERT' then do
       if cpmsg='' then cpmsg='Cherry_pick_'||cpoid
       replaystack='CHERRY-PICK-STACK'
    end
+   'STATE PRECOMMT EXEC' objectfm
+   hrc=rc
+   if hrc=0 then do
+      address command 'EXEC PRECOMMT' objectfm
+      hrc=rc
+      if hrc\=0 then do
+         say 'GIT: pre-commit hook failed RC' hrc
+         exit hrc
+      end
+   end
+   else if hrc\=28 then do
+      say 'GIT: cannot inspect pre-commit hook RC' hrc
+      exit 8
+   end
    'MAKEBUF'
    cpbuf=rc
    if cpbuf<0 then exit 8
@@ -1957,6 +1994,15 @@ if command='CHERRY-PICK' | command='REVERT' then do
       exit rc
    end
    say replayname 'COMPLETE' cpoid cptip cpcommit
+   'STATE POSTCOMT EXEC' objectfm
+   phrc=rc
+   if phrc=0 then do
+      address command 'EXEC POSTCOMT' objectfm
+      phrc=rc
+      if phrc\=0 then say 'GIT: post-commit hook failed RC' phrc
+   end
+   else if phrc\=28 then,
+      say 'GIT: cannot inspect post-commit hook RC' phrc
    exit 0
 end
 /* M308: single-slot stash of tracked worktree changes. */
@@ -2542,6 +2588,20 @@ if command='PULL' then do
                 exit 8
              end
              if pullconflict=0 & pullautomerge=0 then do
+             'STATE PRECOMMT EXEC' objectfm
+             hrc=rc
+             if hrc=0 then do
+                address command 'EXEC PRECOMMT' objectfm
+                hrc=rc
+                if hrc\=0 then do
+                   say 'GIT: pre-commit hook failed RC' hrc
+                   exit hrc
+                end
+             end
+             else if hrc\=28 then do
+                say 'GIT: cannot inspect pre-commit hook RC' hrc
+                exit 8
+             end
              drop mergecommitout.
              mergecommitout.0=0
              'MAKEBUF'
@@ -4759,6 +4819,20 @@ queryref: procedure expose rs. objectfm
    return 'OK'
 
 mergecontinue:
+   'STATE PRECOMMT EXEC' objectfm
+   hrc=rc
+   if hrc=0 then do
+      address command 'EXEC PRECOMMT' objectfm
+      hrc=rc
+      if hrc\=0 then do
+         say 'GIT: pre-commit hook failed RC' hrc
+         return 'ERROR'
+      end
+   end
+   else if hrc\=28 then do
+      say 'GIT: cannot inspect pre-commit hook RC' hrc
+      return 'ERROR'
+   end
    drop mcout.
    mcout.0=0
    'PIPE CMS EXEC GITWT --FM' objectfm 'MERGE-CONTINUE | STEM MCOUT.'
@@ -4823,6 +4897,15 @@ mergecontinue:
       return 'ERROR'
    end
    say 'MERGE CONTINUE COMPLETE' mcbranch mcparent mccommit mcmerge
+   'STATE POSTCOMT EXEC' objectfm
+   phrc=rc
+   if phrc=0 then do
+      address command 'EXEC POSTCOMT' objectfm
+      phrc=rc
+      if phrc\=0 then say 'GIT: post-commit hook failed RC' phrc
+   end
+   else if phrc\=28 then,
+      say 'GIT: cannot inspect post-commit hook RC' phrc
    return 'OK'
 
 mergeancestor:
