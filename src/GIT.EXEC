@@ -3381,6 +3381,20 @@ if command = 'ADD' then do
    exit rc
 end
 if command = 'COMMIT-STAGED' then do
+   'STATE PRECOMMT EXEC' objectfm
+   hrc=rc
+   if hrc=0 then do
+      address command 'EXEC PRECOMMT' objectfm
+      hrc=rc
+      if hrc\=0 then do
+         say 'GIT: pre-commit hook failed RC' hrc
+         exit hrc
+      end
+   end
+   else if hrc\=28 then do
+      say 'GIT: cannot inspect pre-commit hook RC' hrc
+      exit 8
+   end
    'EXEC GITWT --FM' objectfm 'COMMIT' rest
    exit rc
 end

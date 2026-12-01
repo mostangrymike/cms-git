@@ -229,7 +229,8 @@ disagrees with this page, this page wins. Last updated 2026-12-01.
   upload. `GIT INIT/CLONE --FM` forms smoke-verified on CMS. Minimal commit
   hooks (`PRECOMMT`/`POSTCOMT` EXEC) verified on CMS B: pre-commit RC 12 aborted
   commit, HEAD unchanged; post-commit ran after CAS PASS. Coverage now includes
-  merge/merge --continue/cherry-pick/revert and pull-merge/automerge.
+  COMMIT-STAGED, merge/merge --continue/cherry-pick/revert, pull-merge/automerge;
+  rebase/stash-pop covered via cherry-pick.
 
 ## What is not proven
 

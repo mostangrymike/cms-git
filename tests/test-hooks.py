@@ -7,6 +7,8 @@ GIT = (ROOT / "src" / "GIT.EXEC").read_text()
 
 CSR = GIT[GIT.index("if command = 'COMMIT-STAGED-REF' then do"):GIT.index(
     "if command = 'COMMIT-CURRENT' then do")]
+CSTAGED = GIT[GIT.index("if command = 'COMMIT-STAGED' then do"):GIT.index(
+    "if command = 'COMMIT' then do")]
 MERGE = GIT[GIT.index("if mgrc\\=0 then do\n      say 'GIT MERGE: preflight failed; branch unchanged'"):GIT.index(
     "/* Replay one single-parent commit onto the current branch. */")]
 CPRV = GIT[GIT.index("if command='CHERRY-PICK' | command='REVERT' then do"):GIT.index(
@@ -28,6 +30,13 @@ for token in (
 for token in (
     "'STATE PRECOMMT EXEC' objectfm",
     "GIT: pre-commit hook failed RC",
+    "EXEC GITWT --FM' objectfm 'COMMIT' rest",
+):
+    assert token in CSTAGED, token
+
+for token in (
+    "'STATE PRECOMMT EXEC' objectfm",
+    "GIT: pre-commit hook failed RC",
     "'STATE POSTCOMT EXEC' objectfm",
     "GIT: post-commit hook failed RC",
 ):
@@ -45,4 +54,4 @@ for token in ("'STATE POSTCOMT EXEC' objectfm",
 for number, line in enumerate(GIT.splitlines(), 1):
     assert len(line) <= 80, (number, line)
 
-print("COMMIT HOOKS HOST GUARDS PASS 22")
+print("COMMIT HOOKS HOST GUARDS PASS 25")
