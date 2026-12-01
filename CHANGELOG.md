@@ -12,6 +12,11 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
   while preserving `GIT CLONE <url> <filemode> ...`; redundant same filemode is
   accepted; conflicting filemode args are rejected. CMS verified argument
   parsing routed both forms to the same target-disk validation path.
+- Add minimal CMS-native commit hooks on `COMMIT-STAGED-REF`: `PRECOMMT EXEC
+  <fm>` runs before commit creation (non-zero aborts, RC propagated),
+  `POSTCOMT EXEC <fm>` runs after CAS PASS (failure reported, commit kept).
+  CMS B verified pre-commit block (RC 12, HEAD unchanged) and post-commit run.
+  Merge/cherry-pick/revert commit paths are not yet hooked.
 - Fix packed-only worktree materialization after `GIT REPACK -d`: `GITWT`
   `readloose` now fills its chunk buffers from `PACK-READ` instead of leaving
   them empty, `writework` erases an existing workfile before `DISKW` so a

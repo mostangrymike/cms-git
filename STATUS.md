@@ -1,7 +1,7 @@
 # Status
 
 **Canonical current-state file for `cms-git`.** If any other document
-disagrees with this page, this page wins. Last updated 2026-11-30.
+disagrees with this page, this page wins. Last updated 2026-12-01.
 
 ## Right now
 
@@ -9,10 +9,10 @@ disagrees with this page, this page wins. Last updated 2026-11-30.
 |---|---|
 | Branch | `main` |
 | Latest milestone | **M329** — packed-only ancestor reads for DIFF/BLAME |
-| Latest commit | `dd3488c fix: keep FSCK under 120s; skip slow reachability prototype` |
-| Build | GITFIN MODULE rebuilt on CMS (A/G) with IDXCHECK+REACH; GITWCHK unchanged; GITWT/GITVREF/GIT EXEC runtime updated on G |
-| Host CI | Actions pass through `46485172812` (d7ee70c); c4ac6ef pending verification |
-| CMS target | LOG/DIFF/FSCK/BLAME/RESET--hard/REVERT/REBASE qualified on G or B per NOTES; M329 packed-only BLAME+revision DIFF verified on CMS B scratch; M321 transport target-proof pending |
+| Latest commit | `418463c Honor --FM for GIT CLONE` |
+| Build | GITFIN MODULE rebuilt on CMS (A/G) with IDXCHECK+REACH; GITWCHK unchanged; GITWT/GITVREF/GITUPD/GIT EXEC runtime updated on G |
+| Host CI | Actions pass through `46485172812` (d7ee70c); later commits pending verification |
+| CMS target | LOG/DIFF/FSCK/BLAME/RESET--hard/REVERT/REBASE qualified on G or B per NOTES; M329 packed-only BLAME+revision DIFF verified on CMS B scratch; 2026-12-01 packed-only commit/reset after REPACK -d verified on CMS B; hooks/--FM INIT/CLONE smoke-verified on CMS; M321 transport target-proof pending |
 
 ## What is proven
 
@@ -222,6 +222,13 @@ disagrees with this page, this page wins. Last updated 2026-11-30.
   2026-11-28 after M311: read-only G suite plus disposable-B write suite,
   slowest command 47.7s (`GIT LOG -n 16`), none over 120 seconds, zero defect
   records. B's refs/map/workfiles were restored; M311 scratch artifacts remain.
+- 2026-12-01: packed-only objects usable after `REPACK -d` (readloose chunk
+  fill, writework erase-before-DISKW for fixed-length CMS files, IMPORT-OBJECT
+  PACK-READ fallback, requirecommit line scan). CMS B: commit/reset --hard over
+  packed blobs succeeded with matching HASH-WORKFILE OIDs, including fixed-80
+  upload. `GIT INIT/CLONE --FM` forms smoke-verified on CMS. Minimal commit
+  hooks (`PRECOMMT`/`POSTCOMT` EXEC on `COMMIT-STAGED-REF`) verified on CMS B:
+  pre-commit RC 12 aborted commit, HEAD unchanged; post-commit ran after CAS PASS.
 
 ## What is not proven
 

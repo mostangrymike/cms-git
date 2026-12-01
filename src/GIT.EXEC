@@ -3331,6 +3331,20 @@ if command = 'COMMIT-STAGED-REF' then do
       say 'GIT: invalid expected old object-id' expected
       exit 4
    end
+   'STATE PRECOMMT EXEC' objectfm
+   hrc=rc
+   if hrc=0 then do
+      address command 'EXEC PRECOMMT' objectfm
+      hrc=rc
+      if hrc\=0 then do
+         say 'GIT: pre-commit hook failed RC' hrc
+         exit hrc
+      end
+   end
+   else if hrc\=28 then do
+      say 'GIT: cannot inspect pre-commit hook RC' hrc
+      exit 8
+   end
    drop cr.
    cr.0=0
    'PIPE CMS EXEC GITWT --FM' objectfm 'COMMIT' copts '| STEM cr.'
@@ -3403,6 +3417,15 @@ if command = 'COMMIT-STAGED-REF' then do
    say 'COMMIT-STAGED-REF OLD' expected
    say 'COMMIT-STAGED-REF NEW' newcommit
    say 'COMMIT-STAGED-REF CAS PASS'
+   'STATE POSTCOMT EXEC' objectfm
+   phrc=rc
+   if phrc=0 then do
+      address command 'EXEC POSTCOMT' objectfm
+      phrc=rc
+      if phrc\=0 then say 'GIT: post-commit hook failed RC' phrc
+   end
+   else if phrc\=28 then,
+      say 'GIT: cannot inspect post-commit hook RC' phrc
    exit 0
 end
 if command = 'COMMIT-CURRENT' then do
