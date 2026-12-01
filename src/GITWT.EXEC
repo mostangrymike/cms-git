@@ -6418,14 +6418,6 @@ validtext:
  if verify(raw,allowed)=0 then return 'OK'
  return 'ERROR'
 
-bytepos:
- parse arg needle,hex
- needle=translate(needle)
- do bp=1 to length(hex)-1 by 2
-  if translate(substr(hex,bp,2))=needle then return bp
- end
- return 0
-
 toasciihex:
  parse arg text
  e2a='000102031A091A7F1A1A1A0B0C0D0E0F'

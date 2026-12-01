@@ -5883,12 +5883,3 @@ gi_bindnative:
   if rc\=0 then return 'ERROR'
  end
  return 'OK'
-
-
-fsasciioid: procedure
-   parse arg h
-   if length(h)\=80 then return ''
-   a=x2c(h)
-   tabo=x2c('F0F1F2F3F4F5F6F7F8F9C1C2C3C4C5C6C1C2C3C4C5C6')
-   tabi=x2c('30313233343536373839414243444546616263646566')
-   return translate(a,tabo,tabi)
