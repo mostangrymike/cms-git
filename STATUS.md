@@ -234,6 +234,12 @@ disagrees with this page, this page wins. Last updated 2026-12-01.
   `FETCH --all` (single remote) RC 0 on CMS B via bridge (octocat/Hello-World
   depth 1, 35-70s); fixed remote-list name parsing. Push force-with-lease/delete
   and multi-remote mixed-success remain host-proven only.
+- 2026-12-03: transport endpoint default moved to the generic host proxy
+  `192.168.200.1:8444` (`cms-tooling/https_proxy.py`), which accepts
+  origin-form requests and POST bodies. CMS G ran `FETCH-DISCOVER` (222 refs,
+  16,281 bytes) and `FETCH-STORE` (6,164,969-byte pack, 13,232 objects,
+  24.25s) through the proxy. The GitHub-only bridge on `8443` remains as an
+  override. `--forward-authorization` is required for authenticated push.
 
 ## What is not proven
 

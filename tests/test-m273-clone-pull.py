@@ -123,7 +123,7 @@ assert "'STATE GITMETA REPO' objectfm" in GIT
 assert "'PIPE CMS STATE GITMETA REPO' objectfm" not in GIT
 assert "STATE GITBRIDG CONFIG G" in GIT
 assert "bridgehost='192.168.200.1'" in GIT
-assert "bridgeport='8443'" in GIT
+assert "bridgeport='8444'" in GIT
 assert "parse var bridgeline.1 btag bhost bport bextra" in GIT
 # No-argument pull reads the configured endpoint.
 noarg = GIT.split("/* No-arg pull:", 1)[1].split("else do", 1)[0]

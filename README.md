@@ -2157,10 +2157,11 @@ Current practical HTTPS architecture:
 - CMS/z/VM: native REXX/SOCKETS TCP and Git smart-HTTP bytes.
 - EC2 TAP gateway: `192.168.200.1/24`.
 - CMS: `192.168.200.2/24`.
-- stunnel listener: `192.168.200.1:8443`, bound only to the TAP interface.
-- stunnel establishes verified modern TLS to `github.com:443`, including CA
-  chain validation, hostname checking, and SNI.
-- The CMS -> EC2 stunnel -> GitHub path is target-proven through live Git
+- Host proxy: `https_proxy.py` on `192.168.200.1:8444` terminates verified
+  modern TLS, including CA chain validation, hostname checking, and SNI.
+  cms-git defaults to this endpoint (`GITBRIDG CONFIG` can override it).
+  Start it with `--forward-authorization` for authenticated push.
+- The CMS -> host proxy -> GitHub path is target-proven through live Git
   smart-HTTP discovery and upload-pack. A 340,027-byte live PACK containing
   1,808 objects was received and its PACK SHA-1 verified on CMS. The next work
   is optimizing the bounded object walker for practical large-pack performance.

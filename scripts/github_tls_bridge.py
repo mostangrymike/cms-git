@@ -1,5 +1,10 @@
 """Plain-HTTP -> GitHub TLS bridge for the z/VM CMS Git client.
 
+Superseded: the cms-git client now defaults to the generic host proxy
+(`cms-tooling/https_proxy.py`) on 192.168.200.1:8444, which accepts origin-
+form requests and POST bodies.  This script remains as a raw GitHub-only
+relay for historical runs.
+
 z/VM's CMS socket API and the cms-git HTTP client speak plain HTTP.  This
 bridge accepts that traffic on 0.0.0.0:8443 and relays it to
 github.com:443 over TLS.

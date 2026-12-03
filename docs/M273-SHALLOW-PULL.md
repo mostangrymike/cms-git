@@ -122,11 +122,16 @@ An empty pack (server already has everything) is accepted; the pull reports
 
 ## Transport
 
-The CMS HTTP client speaks plain HTTP.  A host bridge must accept it and
-originate verified TLS to `github.com:443`.  The default endpoint is
-`192.168.200.1:8443`; override it with one record in `GITBRIDG CONFIG A`:
+The CMS HTTP client speaks plain HTTP.  A host proxy must accept it and
+originate verified TLS to the target.  The default endpoint is
+`192.168.200.1:8444`, the generic `https_proxy.py`; override it with one
+record in `GITBRIDG CONFIG A`:
 
     BRIDGE 192.168.200.1 8444
+
+Start the proxy with `--forward-authorization` when pushing, because the
+client supplies the GitHub credential and the proxy does not forward
+`Authorization` by default.
 
 `GIT PULL` with no arguments reads that file.  `GIT CLONE` and the explicit
 `GIT PULL remote bridge port pack index` form accept the endpoint directly.

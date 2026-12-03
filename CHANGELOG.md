@@ -5,6 +5,12 @@ lives in `STATUS.md`. This file records what landed, not proof claims.
 
 ## Unreleased
 
+- Default transport endpoint is now the generic host proxy
+  `192.168.200.1:8444` (`https_proxy.py`), not the GitHub-only bridge on
+  `8443`. `GITBRIDG CONFIG` still overrides it. Verified from CMS on
+  2026-12-03: `FETCH-DISCOVER` returned 222 refs (16,281 bytes) and
+  `FETCH-STORE` downloaded a 6,164,969-byte, 13,232-object pack through the
+  proxy in 24.25s.
 - `GIT INIT` honors top-level `--FM <filemode>` (`GIT --FM B INIT [branch]`)
   while preserving `GIT INIT <filemode> [branch]`; CMS G/B verified existing
   repos report already initialized through both forms.

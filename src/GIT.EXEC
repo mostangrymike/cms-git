@@ -4481,9 +4481,10 @@ parsecloneurl:
    return p
 
 /* Application support file on G may hold one BRIDGE <host> <port> record. */
+/* The default is the generic host HTTPS proxy (https_proxy.py). */
 readbridge:
    bridgehost='192.168.200.1'
-   bridgeport='8443'
+   bridgeport='8444'
    'STATE GITBRIDG CONFIG G'
    if rc=28 then return 'OK'
    if rc\=0 then return 'ERROR'
