@@ -2432,11 +2432,8 @@ if command='PULL' then do
           needblocks 'required for this pull'
       exit 8
    end
-   'EXEC GITFFAST' pullpack objectfm
-   if rc\=0 then do
-      say 'GIT PULL: direct native import failed; pack retained'
-      exit rc
-   end
+   /* Retain the raw pack (GITFPACK stored it) and read objects through the
+      cold PACK-READ path; loose expansion is the slow path under M320. */
    /* A deepened pack holds ancestors that the loose store may also hold.
       Index the retained pack so LOG can read cold objects after the loose
       copies are reclaimed. */
